@@ -1,10 +1,10 @@
 """Flame graph module."""
-from collections import defaultdict
-from collections.abc import Iterable
 import inspect
 import runpy
 import signal
 import time
+from collections import defaultdict
+from collections.abc import Iterable
 from types import FrameType
 from typing import Any
 
@@ -162,7 +162,7 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
             code = compile(srcfile.read(), self._run_object, 'exec')
         with _StatProfiler(base_frame=inspect.currentframe()) as prof:
             try:
-                exec(code, self._globs, None)  # pylint: disable=exec-used
+                exec(code, self._globs, None)
             except SystemExit:
                 pass
 

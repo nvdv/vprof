@@ -1,5 +1,4 @@
 """Unit tests for base profiler module."""
-# pylint: disable=protected-access
 import sys
 import unittest
 from unittest import mock

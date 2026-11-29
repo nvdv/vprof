@@ -1,5 +1,4 @@
 """Unit tests for Python profiler wrapper."""
-# pylint: disable=protected-access
 import unittest
 from unittest import mock
 

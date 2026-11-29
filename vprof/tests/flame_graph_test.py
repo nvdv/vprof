@@ -1,5 +1,4 @@
 """Unit tests for flame graph module."""
-# pylint: disable=protected-access
 import unittest
 from unittest import mock
 

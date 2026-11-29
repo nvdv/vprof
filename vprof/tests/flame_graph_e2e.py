@@ -1,18 +1,17 @@
 """End-to-end tests for flame graph module."""
-# pylint: disable=protected-access
 import functools
 import gzip
 import hashlib
-import json
 import inspect
+import json
 import signal
 import threading
 import unittest
 import urllib.request
 
 from vprof import flame_graph
-from vprof import stats_server
 from vprof import runner
+from vprof import stats_server
 
 _HOST, _PORT = 'localhost', 0
 _MODULE_FILENAME = 'vprof/tests/test_pkg/dummy_module.py'

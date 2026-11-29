@@ -1,7 +1,6 @@
 """Unit tests for memory profiler module."""
-# pylint: disable=protected-access
-from collections import deque
 import unittest
+from collections import deque
 from unittest import mock
 
 from vprof import memory_profiler

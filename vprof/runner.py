@@ -1,9 +1,9 @@
 """Module with functions that run profilers."""
-from collections.abc import Callable
 import gzip
 import json
-from typing import Any
 import urllib.request
+from collections.abc import Callable
+from typing import Any
 
 from vprof import code_heatmap
 from vprof import flame_graph
@@ -64,8 +64,7 @@ def run_profilers(
     return run_stats
 
 
-# pylint: disable=too-many-arguments, too-many-positional-arguments
-def run(
+def run(  # noqa: PLR0913, PLR0917
         func: Callable[..., Any],
         options: str,
         args: tuple[Any, ...] = (),

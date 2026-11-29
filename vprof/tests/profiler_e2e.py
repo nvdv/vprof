@@ -1,16 +1,16 @@
 """End-to-end tests for Python profiler wrapper."""
 import functools
 import gzip
-import json
 import inspect
+import json
 import threading
 import time
 import unittest
 import urllib.request
 
 from vprof import profiler
-from vprof import stats_server
 from vprof import runner
+from vprof import stats_server
 
 _HOST, _PORT = 'localhost', 0
 _MODULE_FILENAME = 'vprof/tests/test_pkg/dummy_module.py'

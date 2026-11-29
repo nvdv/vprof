@@ -1,7 +1,4 @@
 """Memory profiler module."""
-from collections import Counter
-from collections import deque
-from collections.abc import Iterable
 import gc
 import inspect
 import operator
@@ -10,6 +7,9 @@ import re
 import runpy
 import sys
 import time
+from collections import Counter
+from collections import deque
+from collections.abc import Iterable
 from types import FrameType
 from typing import Any
 
@@ -17,7 +17,6 @@ import psutil
 
 import vprof
 from vprof import base_profiler
-
 
 _BYTES_IN_MB = 1024 * 1024
 
@@ -180,7 +179,7 @@ class MemoryProfiler(base_profiler.BaseProfiler):
                 _CodeEventsTracker(target_modules) as prof:
                 code = compile(srcfile.read(), self._run_object, 'exec')
                 prof.compute_mem_overhead()
-                exec(code, self._globs, None)  # pylint: disable=exec-used
+                exec(code, self._globs, None)
         except SystemExit:
             pass
         return prof, None

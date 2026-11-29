@@ -1,12 +1,12 @@
 """Base class of a profiler wrapper."""
-from collections.abc import Callable
 import inspect
 import multiprocessing
 import os
 import pkgutil
 import sys
-from typing import Any
 import zlib
+from collections.abc import Callable
+from typing import Any
 
 
 def get_pkg_module_names(package_path: str) -> set[str]:
@@ -53,7 +53,7 @@ class ProcessWithException(multiprocessing.Process):
         try:
             output = self._target(*self._args, **self._kwargs)
             self.child_conn.send((output, None))
-        except Exception as exc:  # pylint: disable=broad-except
+        except Exception as exc:
             self.child_conn.send((None, exc))
         finally:
             self.child_conn.close()

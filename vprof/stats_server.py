@@ -1,16 +1,17 @@
 """Profiler server."""
-from collections.abc import Callable, Sequence
 import functools
 import gzip
-from http import server
 import json
 import mimetypes
 import os
 import socketserver
 import sys
-from typing import Any
 import urllib.parse
 import webbrowser
+from collections.abc import Callable
+from collections.abc import Sequence
+from http import server
+from typing import Any
 
 _STATIC_DIR = 'ui'
 _PROFILE_HTML = f'{_STATIC_DIR}/profile.html'

@@ -1,13 +1,13 @@
 """Code heatmap module."""
-from collections import defaultdict
-from collections import deque
-from collections.abc import Iterator
 import fnmatch
 import inspect
 import os
 import runpy
 import sys
 import time
+from collections import defaultdict
+from collections import deque
+from collections.abc import Iterator
 from types import FrameType
 from typing import Any
 
@@ -82,13 +82,12 @@ class _CodeHeatmapCalculator:
             module_abspath = os.path.abspath(module_path)
             if not prev_line:
                 prev_line = [module_abspath, lineno, runtime]
+            elif (not check_standard_dir(module_path) and
+                    module_abspath != current_module_path):
+                yield prev_line
+                prev_line = [module_abspath, lineno, runtime]
             else:
-                if (not check_standard_dir(module_path) and
-                        module_abspath != current_module_path):
-                    yield prev_line
-                    prev_line = [module_abspath, lineno, runtime]
-                else:
-                    prev_line[2] += runtime
+                prev_line[2] += runtime
         if prev_line is not None:
             yield prev_line
 
@@ -146,12 +145,16 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
     ) -> list[list[Any]]:
         """Skips lines in src_code specified by a skip map."""
         if not skip_map:
-            return [['line', j + 1, l] for j, l in enumerate(src_code)]
+            return [
+                ['line', j + 1, src_line]
+                for j, src_line in enumerate(src_code)
+            ]
         code_with_skips: list[list[Any]] = []
         i = 0
         for line, length in skip_map:
             code_with_skips.extend(
-                ['line', i + j + 1, l] for j, l in enumerate(src_code[i:line]))
+                ['line', i + j + 1, src_line]
+                for j, src_line in enumerate(src_code[i:line]))
             if (code_with_skips
                     and code_with_skips[-1][0] == 'skip'):  # Merge skips.
                 code_with_skips[-1][1] += length
@@ -159,7 +162,8 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
                 code_with_skips.append(['skip', length])
             i = line + length
         code_with_skips.extend(
-            ['line', i + j + 1, l] for j, l in enumerate(src_code[i:]))
+            ['line', i + j + 1, src_line]
+            for j, src_line in enumerate(src_code[i:]))
         return code_with_skips
 
     def _profile_package(self) -> dict[str, Any]:
@@ -209,12 +213,12 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
 
     def _profile_module(self) -> dict[str, Any]:
         """Calculates heatmap for a module."""
-        with open(self._run_object, 'r', encoding='utf-8') as srcfile:
+        with open(self._run_object, encoding='utf-8') as srcfile:
             src_code = srcfile.read()
             code = compile(src_code, self._run_object, 'exec')
         try:
             with _CodeHeatmapCalculator() as prof:
-                exec(code, self._globs, None)  # pylint: disable=exec-used
+                exec(code, self._globs, None)
         except SystemExit:
             pass
 

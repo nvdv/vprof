@@ -137,7 +137,7 @@ uv run python -m vprof.tests unit && npm test && uv run python -m vprof.tests e2
 ## Linting & Type Checking
 
 ```sh
-uv run pylint vprof && uv run mypy vprof && npm run lint && npm run typecheck
+uv run ruff check vprof && uv run mypy vprof && npm run lint && npm run typecheck
 ```
 
 ## License

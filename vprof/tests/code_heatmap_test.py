@@ -1,10 +1,9 @@
 """Unit tests for code heatmap module."""
-# pylint: disable=protected-access
 import os
 import sys
 import unittest
-
 from collections import defaultdict
+
 from vprof import code_heatmap
 
 

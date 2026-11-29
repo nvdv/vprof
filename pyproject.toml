@@ -36,7 +36,7 @@ vprof = "vprof.__main__:main"
 [dependency-groups]
 dev = [
     "mypy>=1.10.0",
-    "pylint>=3.0.0",
+    "ruff>=0.11.0",
 ]
 
 [tool.setuptools]
@@ -52,20 +52,18 @@ vprof = [
     "ui/css/*.gif",
 ]
 
-[tool.pylint.main]
-ignore = ["test_pkg"]
+[tool.ruff]
+line-length = 80
+target-version = "py310"
+exclude = ["vprof/tests/test_pkg"]
 
-[tool.pylint."messages control"]
-disable = [
-    "duplicate-code",
-    "invalid-name",
-]
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "PL"]
+ignore = ["PLR2004"]
 
-[tool.pylint.basic]
-no-docstring-rgx = "^(_|test|setUp$|tearDown$|.*Test$|.*Unittest$)"
-
-[tool.pylint.format]
-max-line-length = 80
+[tool.ruff.lint.isort]
+force-single-line = true
+order-by-type = false
 
 [tool.mypy]
 check_untyped_defs = true
