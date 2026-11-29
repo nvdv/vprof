@@ -37,6 +37,9 @@ a:hover {
 }
 
 .main-tab-header {
+  align-items: flex-end;
+  display: flex;
+  list-style: none;
   margin: 0;
   padding-left: 8px;
 }
@@ -106,9 +109,9 @@ a:hover {
   height: 18px;
   justify-content: center;
   line-height: 1;
-  margin-right: 6px;
+  margin-bottom: 4px;
+  margin-right: 8px;
   padding: 0;
-  vertical-align: middle;
   width: 18px;
 }
 
