@@ -7,7 +7,7 @@
     "highlight.js": "^11.11.1"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.0.0",
     "typescript": "^5.9.3"
   },
