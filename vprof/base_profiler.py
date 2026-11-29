@@ -6,6 +6,7 @@ import pkgutil
 import sys
 import zlib
 from collections.abc import Callable
+from collections.abc import Mapping
 from typing import Any
 
 
@@ -182,6 +183,6 @@ class BaseProfiler:
         """
         raise NotImplementedError
 
-    def run(self) -> dict[str, Any]:
+    def run(self) -> Mapping[str, Any]:
         """Runs a profiler and returns collected stats."""
         return self.profile()

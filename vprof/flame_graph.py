@@ -9,6 +9,7 @@ from types import FrameType
 from typing import Any
 
 from vprof import base_profiler
+from vprof import stats_types
 
 _SAMPLE_INTERVAL = 0.001
 StackFrame = tuple[str, str, int]
@@ -134,7 +135,7 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
     Runs statistical profiler and returns collected stats.
     """
 
-    def _profile_package(self) -> dict[str, Any]:
+    def _profile_package(self) -> stats_types.FlameGraphStats:
         """Runs statistical profiler on a package."""
         with _StatProfiler(base_frame=inspect.currentframe()) as prof:
             try:
@@ -152,11 +153,11 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
             'timestamp': int(time.time())
         }
 
-    def profile_package(self) -> dict[str, Any]:
+    def profile_package(self) -> stats_types.FlameGraphStats:
         """Runs package profiler in a separate process."""
         return base_profiler.run_in_separate_process(self._profile_package)
 
-    def _profile_module(self) -> dict[str, Any]:
+    def _profile_module(self) -> stats_types.FlameGraphStats:
         """Runs statistical profiler on a module."""
         with open(self._run_object, 'rb') as srcfile:
             code = compile(srcfile.read(), self._run_object, 'exec')
@@ -176,11 +177,11 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
             'timestamp': int(time.time())
         }
 
-    def profile_module(self) -> dict[str, Any]:
+    def profile_module(self) -> stats_types.FlameGraphStats:
         """Runs module profiler in a separate process."""
         return base_profiler.run_in_separate_process(self._profile_module)
 
-    def profile_function(self) -> dict[str, Any]:
+    def profile_function(self) -> stats_types.FlameGraphStats:
         """Runs statistical profiler on a function."""
         with _StatProfiler() as prof:
             result = self._run_object(*self._run_args, **self._run_kwargs)

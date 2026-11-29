@@ -29,6 +29,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/nvdv/vprof"
 Repository = "https://github.com/nvdv/vprof"
+Issues = "https://github.com/nvdv/vprof/issues"
 
 [project.scripts]
 vprof = "vprof.__main__:main"
@@ -37,6 +38,7 @@ vprof = "vprof.__main__:main"
 dev = [
     "mypy>=1.10.0",
     "ruff>=0.11.0",
+    "types-psutil>=5.9.0",
 ]
 
 [tool.setuptools]
@@ -45,6 +47,7 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 vprof = [
+    "py.typed",
     "ui/profile.html",
     "ui/vprof_min.js",
     "ui/favicon.ico",
@@ -72,7 +75,3 @@ disallow_untyped_defs = true
 exclude = ["^vprof/tests/"]
 warn_redundant_casts = true
 warn_unused_ignores = true
-
-[[tool.mypy.overrides]]
-module = ["psutil"]
-ignore_missing_imports = true

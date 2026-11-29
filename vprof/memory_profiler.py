@@ -17,6 +17,7 @@ import psutil
 
 import vprof
 from vprof import base_profiler
+from vprof import stats_types
 
 _BYTES_IN_MB = 1024 * 1024
 
@@ -192,7 +193,7 @@ class MemoryProfiler(base_profiler.BaseProfiler):
             result = self._run_object(*self._run_args, **self._run_kwargs)
         return prof, result
 
-    def run(self) -> dict[str, Any]:
+    def run(self) -> stats_types.MemoryStats:
         """Collects memory stats for a specified Python program."""
         existing_objects = _get_in_memory_objects()
         prof, result = self.profile()

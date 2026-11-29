@@ -12,6 +12,7 @@ from types import FrameType
 from typing import Any
 
 from vprof import base_profiler
+from vprof import stats_types
 
 _PREFIXES = (
     sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix)
@@ -166,7 +167,7 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
             for j, src_line in enumerate(src_code[i:]))
         return code_with_skips
 
-    def _profile_package(self) -> dict[str, Any]:
+    def _profile_package(self) -> stats_types.CodeHeatmapStats:
         """Calculates heatmap for a package."""
         with _CodeHeatmapCalculator() as prof:
             try:
@@ -188,7 +189,7 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
             'heatmaps': heatmaps
         }
 
-    def profile_package(self) -> dict[str, Any]:
+    def profile_package(self) -> stats_types.CodeHeatmapStats:
         """Runs package profiler in a separate process."""
         return base_profiler.run_in_separate_process(self._profile_package)
 
@@ -197,7 +198,7 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
             filename: str,
             heatmap: dict[int, float],
             execution_count: dict[int, int]
-    ) -> dict[str, Any]:
+    ) -> stats_types.ModuleHeatmap:
         """Formats heatmap for UI."""
         with open(filename, encoding='utf-8') as src_file:
             file_source = src_file.read().split('\n')
@@ -211,7 +212,7 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
             'runTime': run_time
         }
 
-    def _profile_module(self) -> dict[str, Any]:
+    def _profile_module(self) -> stats_types.CodeHeatmapStats:
         """Calculates heatmap for a module."""
         with open(self._run_object, encoding='utf-8') as srcfile:
             src_code = srcfile.read()
@@ -236,17 +237,17 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
             'heatmaps': heatmaps
         }
 
-    def profile_module(self) -> dict[str, Any]:
+    def profile_module(self) -> stats_types.CodeHeatmapStats:
         """Runs module profiler in a separate process."""
         return base_profiler.run_in_separate_process(self._profile_module)
 
-    def profile_function(self) -> dict[str, Any]:
+    def profile_function(self) -> stats_types.CodeHeatmapStats:
         """Calculates heatmap for a function."""
         with _CodeHeatmapCalculator() as prof:
             result = self._run_object(*self._run_args, **self._run_kwargs)
         code_lines, start_line = inspect.getsourcelines(self._run_object)
 
-        source_lines = []
+        source_lines: list[stats_types.SourceLineEntry] = []
         for line in code_lines:
             source_lines.append(('line', start_line, line))
             start_line += 1

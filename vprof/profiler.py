@@ -7,6 +7,7 @@ import time
 from typing import Any
 
 from vprof import base_profiler
+from vprof import stats_types
 
 
 class Profiler(base_profiler.BaseProfiler):
@@ -16,7 +17,8 @@ class Profiler(base_profiler.BaseProfiler):
     """
 
     @staticmethod
-    def _transform_stats(prof: Any) -> list[tuple[Any, ...]]:
+    def _transform_stats(
+            prof: Any) -> list[stats_types.ProfilerCallRecord]:
         """Processes collected stats for UI."""
         records = []
         for info, params in prof.stats.items():
@@ -34,7 +36,7 @@ class Profiler(base_profiler.BaseProfiler):
                  cum_calls, time_per_call, filename, color_hash))
         return sorted(records, key=operator.itemgetter(4), reverse=True)
 
-    def _profile_package(self) -> dict[str, Any]:
+    def _profile_package(self) -> stats_types.ProfilerStats:
         """Runs cProfile on a package."""
         prof = cProfile.Profile()
         prof.enable()
@@ -54,11 +56,11 @@ class Profiler(base_profiler.BaseProfiler):
             'timestamp': int(time.time())
         }
 
-    def profile_package(self) -> dict[str, Any]:
+    def profile_package(self) -> stats_types.ProfilerStats:
         """Runs package profiler in a separate process."""
         return base_profiler.run_in_separate_process(self._profile_package)
 
-    def _profile_module(self) -> dict[str, Any]:
+    def _profile_module(self) -> stats_types.ProfilerStats:
         """Runs cProfile on a module."""
         prof = cProfile.Profile()
         try:
@@ -78,11 +80,11 @@ class Profiler(base_profiler.BaseProfiler):
             'timestamp': int(time.time())
         }
 
-    def profile_module(self) -> dict[str, Any]:
+    def profile_module(self) -> stats_types.ProfilerStats:
         """Runs module profiler in a separate process."""
         return base_profiler.run_in_separate_process(self._profile_module)
 
-    def profile_function(self) -> dict[str, Any]:
+    def profile_function(self) -> stats_types.ProfilerStats:
         """Runs cProfile on a function."""
         prof = cProfile.Profile()
         prof.enable()
