@@ -24,12 +24,14 @@ class FlameGraph {
     this.MIN_TEXT_HEIGHT = 18;
     this.HELP_MESSAGE = (
       '<p>&#8226; Hover over node to see node call stats</p>' +
-      '<p>&#8226; Click on node to zoom</p>'+
-      '<p>&#8226; Double click to restore original scale</p>');
+      '<p>&#8226; Click on node to zoom</p>' +
+      '<p>&#8226; Double click or click blank space to restore ' +
+      'original scale</p>');
     this.NO_DATA_MESSAGE = (
       'Sorry, no samples. Seems like run time is less than sampling interval.');
     this.data_ = data;
     this.parent_ = parent;
+    this.isZoomed_ = false;
     this.xScale_ = d3.scaleLinear().domain([0, 1]).range([0, this.WIDTH]);
     this.yScale_ = d3.scaleLinear().domain([0, 1]).range([0, this.HEIGHT]);
     this.flameGraph_ = d3.partition();
@@ -98,7 +100,19 @@ class FlameGraph {
         return nodeHeight > this.MIN_TEXT_HEIGHT ? 'visible': 'hidden';
       });
 
-    nodes.on('click', (event, d) => this.zoomIn_(d, nodes, titles));
+    nodes.on('click', (event, d) => {
+      if (event && event.stopPropagation) {
+        event.stopPropagation();
+      }
+      this.zoomIn_(d, nodes, titles);
+    });
+    this.parent_.on('click', (event) => {
+      if (this.isZoomed_ && event &&
+          (event.target === canvas.node() ||
+           event.target === this.parent_.node())) {
+        this.zoomOut_(nodes, titles);
+      }
+    });
     canvas.on('dblclick', () => this.zoomOut_(nodes, titles));
   }
 
@@ -112,6 +126,7 @@ class FlameGraph {
     let leaf = FlameGraph.getLeafWithMaxY0_(node);
     this.xScale_.domain([node.x0, node.x1]);
     this.yScale_.domain([node.y0, leaf.y0 + (leaf.y1 - leaf.y0)]);
+    this.isZoomed_ = true;
     allNodes.attr('x', (d) => this.xScale_(d.x0))
       .attr('y', (d) => this.yScale_(d.y0))
       .attr('width', (d) => this.xScale_(d.x1) - this.xScale_(d.x0))
@@ -155,6 +170,7 @@ class FlameGraph {
   zoomOut_(allNodes, titles) {
     this.xScale_.domain([0, 1]);
     this.yScale_.domain([0, 1]);
+    this.isZoomed_ = false;
     allNodes.attr('x', (d) => this.xScale_(d.x0))
       .attr('y', (d) => this.yScale_(d.y0))
       .attr('width', (d) => this.xScale_(d.x1 - d.x0))

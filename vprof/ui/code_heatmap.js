@@ -24,8 +24,8 @@ class CodeHeatmap {
   constructor(parent, data) {
     this.MIN_RUN_TIME = 0.000001;
     this.MAX_RUN_TIME = data.runTime;
-    this.MIN_RUN_COLOR = '#ebfaeb';
-    this.MAX_RUN_COLOR = '#47d147';
+    this.MIN_RUN_COLOR = '#f1f0d2';
+    this.MAX_RUN_COLOR = '#9db54a';
     this.HELP_MESSAGE = (
       '<p>&#8226; Hover over line to see execution time and ' +
       'line execution count.</p>');

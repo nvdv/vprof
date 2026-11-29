@@ -16,8 +16,8 @@
 }
 
 .memory-objects-table {
-  background: #ffffff;
-  border: 1px solid #d0d7de;
+  background: #fffdf6;
+  border: 1px solid #d8d0be;
   border-collapse: collapse;
   border-radius: 2px;
   display: table;
@@ -30,7 +30,7 @@
 }
 
 .memory-objects-table td {
-  border-bottom: 1px solid #eaeef2;
+  border-bottom: 1px solid #ebe4d4;
   padding: 2px 6px;
 }
 
@@ -39,19 +39,19 @@
 }
 
 .memory-objects-table tr:hover {
-  background-color: #ddf4ff;
+  background-color: #e4eff1;
 }
 
 .memory-table-header {
-  background: #eaeef2;
-  color: #24292f;
+  background: #eee8d5;
+  color: #2c3539;
   font-weight: 600;
 }
 
 .memory-table-name {
-  background: #f6f8fa;
-  border-bottom: 1px solid #d0d7de;
-  color: #24292f;
+  background: #f5efe0;
+  border-bottom: 1px solid #d8d0be;
+  color: #2c3539;
   font-size: 12px;
   font-weight: 600;
   padding: 3px 6px;
@@ -60,24 +60,24 @@
 }
 
 .memory-table-row:nth-child(even) {
-  background-color: #f6f8fa;
+  background-color: #f7f1e1;
 }
 
 .memory-graph {
-  fill: #79c0ff;
-  opacity: 0.45;
-  stroke: #0969da;
+  fill: #2aa198;
+  fill-opacity: 0.22;
+  stroke: #2aa198;
   stroke-width: 1.5px;
 }
 
 .memory-graph-axis {
   fill: none;
-  stroke: #8c959f;
+  stroke: #93a1a1;
   stroke-width: 1.5px;
 }
 
 .memory-graph-axis text {
-  fill: #24292f;
+  fill: #2c3539;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   font-size: 11px;
@@ -86,14 +86,14 @@
 }
 
 .memory-graph-focus {
-  fill: #cf222e;
+  fill: #dc322f;
 }
 
 .memory-graph-dot {
-  fill: #0969da;
+  fill: #2aa198;
 }
 
 .memory-graph-focus-line {
-  stroke: #cf222e;
+  stroke: #dc322f;
   stroke-dasharray: 4;
 }

@@ -9,9 +9,9 @@ html {
 }
 
 body {
-  background: #2f363d;
+  background: #38352f;
   box-sizing: border-box;
-  color: #24292f;
+  color: #2c3539;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   font-size: 12.5px;
@@ -23,12 +23,12 @@ body {
 }
 
 a:link {
-  color: #0969da;
+  color: #268bd2;
   text-decoration: none;
 }
 
 a:visited {
-  color: #0969da;
+  color: #268bd2;
   text-decoration: none;
 }
 
@@ -50,7 +50,7 @@ a:hover {
 }
 
 .main-tab-content {
-  background: #f6f8fa;
+  background: #fdf6e3;
   height: calc(100vh - 28px);
 }
 
@@ -59,11 +59,11 @@ a:hover {
 }
 
 .tabhelp {
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid #d0d7de;
+  background: rgba(255, 253, 246, 0.98);
+  border: 1px solid #d8d0be;
   border-radius: 3px;
-  box-shadow: 0 4px 12px rgba(31, 35, 40, 0.12);
-  color: #24292f;
+  box-shadow: 0 4px 12px rgba(44, 53, 57, 0.14);
+  color: #2c3539;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   font-size: 12px;
@@ -96,9 +96,9 @@ a:hover {
 
 .help-button {
   align-items: center;
-  background: #444d56;
+  background: #4d4941;
   border-radius: 50%;
-  color: #e1e4e8;
+  color: #e6dfd0;
   cursor: pointer;
   display: inline-flex;
   font-size: 11.5px;
@@ -113,23 +113,23 @@ a:hover {
 }
 
 .help-button:hover {
-  background: #586069;
-  color: #ffffff;
+  background: #5e594f;
+  color: #fdf6e3;
 }
 
 .main-tab-selected {
-  background: #f6f8fa;
-  color: #1f2328;
+  background: #fdf6e3;
+  color: #2c3539;
 }
 
 .main-tab-not-selected {
-  background: #444d56;
-  color: #d1d5da;
+  background: #4d4941;
+  color: #e6dfd0;
 }
 
 .main-tab-not-selected:hover {
-  background: #525c66;
-  color: #ffffff;
+  background: #5e594f;
+  color: #fdf6e3;
 }
 
 svg {
@@ -148,11 +148,11 @@ svg {
 }
 
 .content-legend {
-  background: rgba(234, 238, 242, 0.88);
+  background: rgba(238, 232, 213, 0.92);
   border: none;
-  border-left: 3px solid #57606a;
+  border-left: 3px solid #657b83;
   border-radius: 0 2px 2px 0;
-  color: #1f2328;
+  color: #2c3539;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   font-size: 11.5px;
@@ -166,16 +166,16 @@ svg {
 }
 
 .content-legend b {
-  color: #57606a;
+  color: #657b83;
   font-weight: 600;
 }
 
 .content-tooltip {
-  background: #ffffff;
-  border: 1px solid #8c959f;
+  background: #fffdf6;
+  border: 1px solid #93a1a1;
   border-radius: 2px;
-  box-shadow: 0 2px 8px rgba(31, 35, 40, 0.14);
-  color: #1f2328;
+  box-shadow: 0 2px 8px rgba(44, 53, 57, 0.14);
+  color: #2c3539;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   font-size: 11.5px;
@@ -193,7 +193,7 @@ p {
 
 #main-progress-indicator {
   background: url('progress.gif') no-repeat center center;
-  background-color: #f6f8fa;
+  background-color: #fdf6e3;
   height: 100%;
   position: absolute;
   width: 100%;

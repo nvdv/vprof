@@ -10,7 +10,7 @@
 }
 
 .heatmap-module-header {
-  color: #57606a;
+  color: #657b83;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -20,9 +20,9 @@
 }
 
 .heatmap-module-name {
-  border: 1px solid rgba(31, 35, 40, 0.14);
+  border: 1px solid rgba(44, 53, 57, 0.16);
   border-radius: 2px;
-  color: #1f2328;
+  color: #2c3539;
   direction: ltr;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
@@ -46,8 +46,8 @@
 }
 
 .heatmap-src-code {
-  background: #ffffff;
-  border: 1px solid #d0d7de;
+  background: #fbf6e6;
+  border: 1px solid #d8d0be;
   border-radius: 2px;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
@@ -59,7 +59,7 @@
 }
 
 .heatmap-src-code-header {
-  color: #0969da;
+  color: #268bd2;
   display: inline-block;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
@@ -78,9 +78,9 @@
 }
 
 .heatmap-src-line-number {
-  background-color: #f0f3f6;
-  border-right: 1px solid #d8dee4;
-  color: #656d76;
+  background-color: #eee8d5;
+  border-right: 1px solid #d8d0be;
+  color: #657b83;
   display: table-cell;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -96,10 +96,10 @@
 }
 
 .heatmap-skip-line {
-  background-color: #f6f8fa;
-  border-bottom: 1px solid #eaeef2;
-  border-top: 1px solid #eaeef2;
-  color: #57606a;
+  background-color: #f5efe0;
+  border-bottom: 1px solid #e5ddc9;
+  border-top: 1px solid #e5ddc9;
+  color: #657b83;
   font-size: 11px;
   padding: 2px 6px;
   text-align: center;
