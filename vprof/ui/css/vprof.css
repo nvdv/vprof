@@ -4,22 +4,31 @@
 @import "memory_stats.css";
 @import "profiler.css";
 
+html {
+  height: 100%;
+}
+
 body {
-  background: #4C4C4C;
-  font-family: 'Tahoma', Geneva, sans-serif;
-  margin-bottom: 5px;
-  margin-left: 0;
-  margin-right: 0;
-  margin-top: 5px;
+  background: #2f363d;
+  box-sizing: border-box;
+  color: #24292f;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size: 12.5px;
+  height: 100%;
+  line-height: 1.35;
+  margin: 0;
+  padding-top: 4px;
+  -webkit-font-smoothing: antialiased;
 }
 
 a:link {
-  color: #3182BD;
+  color: #0969da;
   text-decoration: none;
 }
 
 a:visited {
-  color: #756BB1;
+  color: #0969da;
   text-decoration: none;
 }
 
@@ -29,6 +38,7 @@ a:hover {
 
 .main-tab-header {
   margin: 0;
+  padding-left: 8px;
 }
 
 .active-tab {
@@ -40,8 +50,8 @@ a:hover {
 }
 
 .main-tab-content {
-  background: #F1F1F1;
-  height: 96%;
+  background: #f6f8fa;
+  height: calc(100vh - 28px);
 }
 
 .tab-content-hidden {
@@ -49,14 +59,19 @@ a:hover {
 }
 
 .tabhelp {
-  background: #BCBCBC;
-  border-radius: 5px;
-  font-size: 16px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #d0d7de;
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(31, 35, 40, 0.12);
+  color: #24292f;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.45;
   top: 50%;
   left: 50%;
-  opacity: 0.9;
   transform: translate(-50%, -50%);
-  padding: 15px;
+  padding: 10px 14px;
   position: fixed;
 }
 
@@ -69,36 +84,57 @@ a:hover {
 }
 
 .main-tab-header li {
-  border-radius: 5px 5px 0px 0px;
-  font-family: 'Tahoma', Geneva, sans-serif;
-  font-size: 15px;
+  border-radius: 3px 3px 0px 0px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
   display: inline-block;
-  padding: 3px 30px;
+  margin-right: 2px;
+  padding: 3px 12px;
 }
 
 .help-button {
-  background: #BCBCBC;
-  border-radius: 15px;
+  background: #444d56;
+  border-radius: 12px;
+  color: #e1e4e8;
   cursor: pointer;
   display: inline-block;
-  padding-left: 8px;
-  padding-right: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+  margin-top: 2px;
+  padding-left: 6px;
+  padding-right: 6px;
   position: absolute;
-  right: 10px;
+  right: 8px;
+}
+
+.help-button:hover {
+  background: #586069;
+  color: #ffffff;
 }
 
 .main-tab-selected {
-  background: #F1F1F1;
+  background: #f6f8fa;
+  color: #1f2328;
 }
 
 .main-tab-not-selected {
-  background: #BCBCBC;
+  background: #444d56;
+  color: #d1d5da;
+}
+
+.main-tab-not-selected:hover {
+  background: #525c66;
+  color: #ffffff;
 }
 
 svg {
-  font-size: 13px;
-  padding: 5px;
+  display: block;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
 }
 
 .content-tooltip-visible {
@@ -110,27 +146,34 @@ svg {
 }
 
 .content-legend {
-  background: #BCBCBC;
-  border: 0px;
-  border-radius: 5px;
-  font: 15px sans-serif;
-  opacity: 0.9;
-  padding: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #d0d7de;
+  border-radius: 2px;
+  color: #24292f;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 11.5px;
+  line-height: 1.35;
+  padding: 5px 8px;
   pointer-events: none;
   position: absolute;
-  text-align: center;
+  text-align: left;
 }
 
 .content-tooltip {
-  background: white;
-  border: 0px;
-  border-radius: 5px;
-  font-family: sans-serif;
-  font-size: 12px;
-  padding: 5px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #d0d7de;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(31, 35, 40, 0.1);
+  color: #24292f;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 11.5px;
+  line-height: 1.35;
+  padding: 4px 7px;
   pointer-events: none;
   position: absolute;
-  text-align: center;
+  text-align: left;
 }
 
 p {
@@ -140,7 +183,7 @@ p {
 
 #main-progress-indicator {
   background: url('progress.gif') no-repeat center center;
-  background-color: #F1F1F1;
+  background-color: #f6f8fa;
   height: 100%;
   position: absolute;
   width: 100%;

@@ -3,6 +3,7 @@
  */
 
 'use strict';
+const common = require('./common');
 const d3 = require('d3');
 const hljs = require('highlight.js/lib/core');
 const python = require('highlight.js/lib/languages/python');
@@ -163,9 +164,8 @@ class CodeHeatmap {
       .html('<p><b>Time spent: </b>' + lineRuntime + ' s</p>' +
             '<p><b>Total running time: </b>' + totalTime + ' s</p>' +
             '<p><b>Percentage: </b>' + percentage + '%</p>' +
-            '<p><b>Run count: </b>' + lineRuncount + '</p>')
-      .style('left', event.pageX + 'px')
-      .style('top', event.pageY + 'px');
+            '<p><b>Run count: </b>' + lineRuncount + '</p>');
+    common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
 
   /**

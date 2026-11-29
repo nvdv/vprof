@@ -35,7 +35,36 @@ function formatTimestamp(timestamp) {
     lt.getSeconds());
 }
 
+/**
+ * Positions a tooltip near (x, y), flipping above/left when it would overflow
+ * the visible viewport.
+ * @param {any} tooltip - D3 selection for the tooltip element.
+ * @param {number} x - Anchor X coordinate in page pixels.
+ * @param {number} y - Anchor Y coordinate in page pixels.
+ */
+function positionTooltip(tooltip, x, y) {
+  let offset = 12;
+  let margin = 8;
+  let left = x + offset;
+  let top = y + offset;
+  let node = tooltip.node ? tooltip.node() : null;
+  if (node && typeof window !== 'undefined') {
+    let width = node.offsetWidth || 0;
+    let height = node.offsetHeight || 0;
+    let maxX = (window.scrollX || 0) + window.innerWidth - margin;
+    let maxY = (window.scrollY || 0) + window.innerHeight - margin;
+    if (left + width > maxX) {
+      left = Math.max(margin, x - width - offset);
+    }
+    if (top + height > maxY) {
+      top = Math.max(margin, y - height - offset);
+    }
+  }
+  tooltip.style('left', left + 'px').style('top', top + 'px');
+}
+
 module.exports = {
   'shortenString': shortenString,
   'formatTimestamp': formatTimestamp,
+  'positionTooltip': positionTooltip,
 };

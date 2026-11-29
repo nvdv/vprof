@@ -16,9 +16,9 @@ class MemoryChart {
   constructor(parent, data) {
     this.MARGIN_LEFT = 27;
     this.MARGIN_RIGHT = 5;
-    this.MARGIN_TOP = 15;
-    this.MARGIN_BOTTOM  = 30;
-    this.HEIGHT_PAD = 10;
+    this.MARGIN_TOP = 12;
+    this.MARGIN_BOTTOM = 28;
+    this.HEIGHT_PAD = 12;
     this.WIDTH_PAD = 25;
     this.MIN_RANGE_C = 0.8;
     this.MAX_RANGE_C = 1.2;
@@ -234,9 +234,9 @@ class MemoryChart {
     let tooltipText = MemoryChart.generateTooltipText_(
       this.data_.codeEvents[closestIndex]);
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
-      .html(tooltipText)
-      .style('left', this.TABLE_WIDTH + closestX)
-      .style('top', closestY - this.TOOLTIP_OFFSET);
+      .html(tooltipText);
+    common.positionTooltip(
+      tooltip, this.TABLE_WIDTH + closestX, closestY - this.TOOLTIP_OFFSET);
   }
 
   /**

@@ -15,7 +15,7 @@ const d3 = require('d3');
  */
 class FlameGraph {
   constructor(parent, data) {
-    this.PAD_SIZE = 10;
+    this.PAD_SIZE = 16;
     this.HEIGHT = parent.node().scrollHeight - this.PAD_SIZE;
     this.WIDTH = parent.node().scrollWidth - this.PAD_SIZE;
     this.TEXT_OFFSET_X = 5;
@@ -205,9 +205,8 @@ class FlameGraph {
             '<p><b>Line number:</b> ' + node.stack[2] +'</p>' +
             '<p><b>Filename:</b> ' + filename +'</p>' +
             '<p><b>Sample count:</b> ' + node.sampleCount + '</p>' +
-            '<p><b>Percentage:</b> ' + node.samplePercentage +'%</p>')
-      .style('left', event.pageX + 'px')
-      .style('top', event.pageY + 'px');
+            '<p><b>Percentage:</b> ' + node.samplePercentage +'%</p>');
+    common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
 
   /**

@@ -102,9 +102,8 @@ class Profiler {
             '<p><b>Cumulative time:</b> ' + node[3] +'s</p>' +
             '<p><b>Number of calls:</b> ' + node[5] +'</p>' +
             '<p><b>Cumulative calls:</b> ' + node[6] +'</p>' +
-            '<p><b>Time per call:</b> ' + node[7] +'s</p>')
-      .style('left', event.pageX + 'px')
-      .style('top', event.pageY + 'px');
+            '<p><b>Time per call:</b> ' + node[7] +'s</p>');
+    common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
 
   /**

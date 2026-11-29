@@ -17,5 +17,8 @@
     "vprof/ui/*.js",
     "vprof/ui/__tests__/*.js",
     "vprof/ui/types.d.ts"
+  ],
+  "exclude": [
+    "vprof/ui/vprof_min.js"
   ]
 }
