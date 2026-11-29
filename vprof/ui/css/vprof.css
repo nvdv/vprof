@@ -95,19 +95,21 @@ a:hover {
 }
 
 .help-button {
+  align-items: center;
   background: #444d56;
-  border-radius: 12px;
+  border-radius: 50%;
   color: #e1e4e8;
   cursor: pointer;
-  display: inline-block;
+  display: inline-flex;
   font-size: 11.5px;
   font-weight: 600;
-  line-height: 18px;
-  margin-top: 2px;
-  padding-left: 6px;
-  padding-right: 6px;
-  position: absolute;
-  right: 8px;
+  height: 18px;
+  justify-content: center;
+  line-height: 1;
+  margin-right: 6px;
+  padding: 0;
+  vertical-align: middle;
+  width: 18px;
 }
 
 .help-button:hover {
@@ -146,26 +148,34 @@ svg {
 }
 
 .content-legend {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #d0d7de;
-  border-radius: 2px;
-  color: #24292f;
+  background: rgba(234, 238, 242, 0.88);
+  border: none;
+  border-left: 3px solid #57606a;
+  border-radius: 0 2px 2px 0;
+  color: #1f2328;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   font-size: 11.5px;
-  line-height: 1.35;
-  padding: 5px 8px;
-  pointer-events: none;
+  line-height: 1.4;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+  padding: 5px 9px;
   position: absolute;
   text-align: left;
+  user-select: text;
+}
+
+.content-legend b {
+  color: #57606a;
+  font-weight: 600;
 }
 
 .content-tooltip {
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid #d0d7de;
+  background: #ffffff;
+  border: 1px solid #8c959f;
   border-radius: 2px;
-  box-shadow: 0 2px 6px rgba(31, 35, 40, 0.1);
-  color: #24292f;
+  box-shadow: 0 2px 8px rgba(31, 35, 40, 0.14);
+  color: #1f2328;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   font-size: 11.5px;

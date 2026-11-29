@@ -112,6 +112,11 @@ function renderPage(data) {
     .append('ul')
     .attr('class', 'main-tab-header');
 
+  let helpButton = tabHeader.append('div')
+    .attr('class', 'help-button')
+    .attr('title', 'Help (h)')
+    .text('?');
+
   let props = Object.keys(data);
   props.sort();
   for (let i = 0; i < props.length; i++) {
@@ -157,12 +162,17 @@ function renderPage(data) {
     }
   }
 
-  let helpButton = tabHeader.append('div')
-    .attr('class', 'help-button')
-    .text('?');
-
   document.addEventListener(
     'click', (event) => handleHelpDisplay(event, helpButton));
+  document.addEventListener('keydown', handleHelpKeydown);
+}
+
+/** Toggles help overlay on the active tab. */
+function toggleActiveHelp_() {
+  let helpActiveTab = d3.select('.active-tab .tabhelp');
+  helpActiveTab.classed(
+    'active-tabhelp', !helpActiveTab.classed('active-tabhelp'))
+    .classed('inactive-tabhelp', !helpActiveTab.classed('inactive-tabhelp'));
 }
 
 /**
@@ -172,10 +182,20 @@ function renderPage(data) {
   */
 function handleHelpDisplay(event, helpButton) {
   if (event.target === helpButton.node()) {
-    let helpActiveTab = d3.select('.active-tab .tabhelp');
-    helpActiveTab.classed(
-      'active-tabhelp', !helpActiveTab.classed('active-tabhelp'))
-      .classed('inactive-tabhelp', !helpActiveTab.classed('inactive-tabhelp'));
+    toggleActiveHelp_();
+  }
+}
+
+/**
+  * Handles keyboard shortcut ('h') for toggling tab help.
+  * @param {any} event - Keyboard event.
+  */
+function handleHelpKeydown(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  if (event.key === 'h' || event.key === 'H') {
+    toggleActiveHelp_();
   }
 }
 
@@ -216,6 +236,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 module.exports = {
   'renderPage': renderPage,
   'handleHelpDisplay': handleHelpDisplay,
+  'handleHelpKeydown': handleHelpKeydown,
   'showTab_': showTab_,
   'main': main,
 };

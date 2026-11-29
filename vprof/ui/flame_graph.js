@@ -21,8 +21,6 @@ class FlameGraph {
     this.TEXT_OFFSET_X = 5;
     this.TEXT_OFFSET_Y= 14;
     this.TEXT_CUTOFF = 0.075 * this.WIDTH;
-    this.LEGEND_X = this.WIDTH - 500;
-    this.LEGEND_Y = 100;
     this.MIN_TEXT_HEIGHT = 18;
     this.HELP_MESSAGE = (
       '<p>&#8226; Hover over node to see node call stats</p>' +
@@ -230,8 +228,8 @@ class FlameGraph {
             '<p><b>Sample interval:</b> ' + this.data_.sampleInterval +
             ' s</p>' +
             '<p><b>Timestamp:</b> ' + launchTime +'</p>')
-      .style('left', this.LEGEND_X)
-      .style('top', this.LEGEND_Y);
+      .style('right', '12px')
+      .style('top', '38px');
   }
 
   /** Renders flame graph help. */

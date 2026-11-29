@@ -101,6 +101,14 @@ describe('UI DOM E2E smoke test', () => {
       assert.ok(activeHelp.classes.has('active-tabhelp'));
       env.dispatchDocumentClick(helpBtn);
       assert.ok(activeHelp.classes.has('inactive-tabhelp'));
+
+      // Toggle help panel via 'h' shortcut (ignoring modifier keys).
+      mainModule.handleHelpKeydown({key: 'h'});
+      assert.ok(activeHelp.classes.has('active-tabhelp'));
+      mainModule.handleHelpKeydown({key: 'h', metaKey: true});
+      assert.ok(activeHelp.classes.has('active-tabhelp'));
+      mainModule.handleHelpKeydown({key: 'h'});
+      assert.ok(activeHelp.classes.has('inactive-tabhelp'));
     } finally {
       env.restore();
     }

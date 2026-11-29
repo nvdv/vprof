@@ -99,7 +99,7 @@ renders visualizations from previously saved file.
 
 Check `vprof -h` for full list of supported parameters.
 
-To show UI help, click the `?` button in the top-right corner when visualizations are displayed.
+To show UI help, click the `?` button in the top-left corner or press `h` when visualizations are displayed.
 
 Also you can check `examples` directory for more profiling examples.
 
