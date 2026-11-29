@@ -33,6 +33,9 @@ jobs:
       - name: Verify minified UI bundle is included in wheel
         run: |
           uv run python -c "import glob, zipfile; wheels = glob.glob('dist/*.whl'); assert wheels, 'No wheel built'; names = zipfile.ZipFile(wheels[0]).namelist(); assert 'vprof/ui/vprof_min.js' in names, f'Missing vprof_min.js in {wheels[0]}'"
+      - name: Verify uvx runs built wheel
+        run: |
+          uv run python -c "import glob, os, subprocess, tempfile; whl = glob.glob('dist/*.whl')[0]; py = '${{ matrix.python-version }}'; subprocess.run(['uvx', '--python', py, '--from', whl, 'vprof', '--version'], check=True); out = os.path.join(tempfile.gettempdir(), 'uvx_smoke.json'); subprocess.run(['uvx', '--python', py, '--from', whl, 'vprof', '-c', 'm', 'examples/permutations.py', '-o', out], check=True); assert os.path.getsize(out) > 0; os.remove(out)"
 
   lint-python:
     runs-on: ubuntu-latest

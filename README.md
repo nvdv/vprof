@@ -2,47 +2,22 @@
 
 # vprof
 
-vprof is a Python package providing rich and interactive visualizations for
+`vprof` is a Python package providing rich and interactive visualizations for
 various Python program characteristics such as running time and memory usage.
-It supports Python 3.10+ and distributed under BSD license.
+It supports Python 3.10+ and is distributed under the BSD 2-Clause license.
 
 ## Screenshots
 ![vprof-gif](https://i.imgur.com/ikBlfvQ.gif)
 
-## Contributing
-All contributions are highly encouraged. Feel free to open an issue or send a pull request.
-
-## Prerequisites
-Dependencies to build `vprof` from source code:
- * Python 3.10+
- * `uv`
- * `npm`
-
-`npm` is required to build `vprof` from sources only.
-
-## Dependencies
-All Python and `npm` module dependencies are listed in `pyproject.toml` and
-`package.json`.
-
 ## Installation
-`vprof` can be installed from PyPI
+`vprof` can be installed from PyPI or run directly with `uvx`:
 
 ```sh
 uv tool install vprof
 # or
 pip install vprof
-```
-
-To build `vprof` from sources, clone this repository and execute
-
-```sh
-uv sync && npm install && npm run build && uv build
-```
-
-To install just `vprof` dependencies, run
-
-```sh
-uv sync && npm install
+# or run without installing
+uvx vprof -c cmhp script.py
 ```
 
 ## Usage
@@ -128,18 +103,35 @@ To show UI help, click the `?` button in the top-right corner when visualization
 
 Also you can check `examples` directory for more profiling examples.
 
-## Testing
+## Development
+
+Building `vprof` from source requires Python 3.10+, `uv`, and Node.js / `npm`
+(only needed when building from source; dependencies are listed in
+`pyproject.toml` and `package.json`):
+
+```sh
+uv sync && npm install && npm run build
+```
+
+Note that `npm run build` generates `vprof/ui/vprof_min.js` and must be run
+before running `vprof` from source or building a wheel (`uv build`).
+
+### Testing
 
 ```sh
 uv run python -m vprof.tests unit && npm test && uv run python -m vprof.tests e2e
 ```
 
-## Linting & Type Checking
+### Linting & Type Checking
 
 ```sh
 uv run ruff check vprof && uv run mypy vprof && npm run lint && npm run typecheck
 ```
 
+## Contributing
+All contributions are highly encouraged. See [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+for details, or feel free to open an issue or send a pull request.
+
 ## License
 
-BSD
+[BSD 2-Clause](LICENSE)
