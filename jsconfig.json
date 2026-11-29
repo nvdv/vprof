@@ -1,15 +1,15 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "checkJs": true,
     "maxNodeModuleJsDepth": 0,
     "module": "commonjs",
     "noEmit": true,
     "paths": {
-      "d3": ["vprof/ui/types.d.ts"],
-      "highlight.js/lib/*": ["vprof/ui/types.d.ts"]
+      "d3": ["./vprof/ui/types.d.ts"],
+      "highlight.js/lib/*": ["./vprof/ui/types.d.ts"]
     },
     "skipLibCheck": true,
+    "strict": false,
     "strictNullChecks": true,
     "target": "ES2022"
   },
