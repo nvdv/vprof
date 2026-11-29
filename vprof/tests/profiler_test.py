@@ -29,3 +29,52 @@ class ProfilerUnittest(unittest.TestCase):
 
         self.assertListEqual(
             self._profiler._transform_stats(prof), expected_results)
+
+    def testTransformStatsFiltersCProfileInternals(self):
+        prof = mock.MagicMock()
+        prof.total_tt = 0.1
+        prof.stats = {
+            ('~', 0, '<built-in method builtins.exec>'): (1, 1, 0.0, 0.1, {}),
+            ('~', 0, "<method 'disable' of '_lsprof.Profiler' objects>"): (
+                1, 1, 0.001, 0.001, {}
+            ),
+            ('app.py', 1, '<module>'): (1, 1, 0.099, 0.099, {}),
+        }
+        records = self._profiler._transform_stats(prof)
+        self.assertEqual([r[2] for r in records], ['<module>'])
+
+    def testTransformStatsKeepsUserExecCalls(self):
+        prof = mock.MagicMock()
+        prof.total_tt = 0.1
+        prof.stats = {
+            ('~', 0, '<built-in method builtins.exec>'): (
+                1, 1, 0.02, 0.02, {('app.py', 10, 'run_dynamic'): (1, 1, 0, 0)}
+            ),
+            ('app.py', 10, 'run_dynamic'): (1, 1, 0.08, 0.1, {}),
+        }
+        records = self._profiler._transform_stats(prof)
+        self.assertEqual(
+            [r[2] for r in records],
+            ['run_dynamic', '<built-in method builtins.exec>'],
+        )
+
+    def testTransformStatsSubtractsRootExecWhenInnerExecExists(self):
+        prof = mock.MagicMock()
+        prof.total_tt = 0.4
+        prof.stats = {
+            ('~', 0, '<built-in method builtins.exec>'): (
+                1, 3, 0.001, 0.4,
+                {('dataclasses.py', 1, 'add_fns'): (2, 2, 0.0005, 0.002)},
+            ),
+            ('app.py', 1, '<module>'): (1, 1, 0.398, 0.398, {}),
+        }
+        records = self._profiler._transform_stats(prof)
+        self.assertEqual(
+            [r[2] for r in records],
+            ['<module>', '<built-in method builtins.exec>'],
+        )
+        exec_rec = records[1]
+        self.assertEqual(exec_rec[3], 0.002)
+        self.assertEqual(exec_rec[4], 0.5)
+        self.assertEqual(exec_rec[5], 2)
+        self.assertEqual(exec_rec[6], 2)

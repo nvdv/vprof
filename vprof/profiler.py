@@ -9,6 +9,9 @@ from typing import Any
 from vprof import base_profiler
 from vprof import stats_types
 
+_BUILTIN_EXEC_FUNC = '<built-in method builtins.exec>'
+_CPROFILE_DISABLE_FUNC = "<method 'disable' of '_lsprof.Profiler' objects>"
+
 
 class Profiler(base_profiler.BaseProfiler):
     """Python profiler wrapper.
@@ -23,7 +26,19 @@ class Profiler(base_profiler.BaseProfiler):
         records = []
         for info, params in prof.stats.items():
             filename, lineno, funcname = info
-            cum_calls, num_calls, time_per_call, cum_time, _ = params
+            cum_calls, num_calls, time_per_call, cum_time, callers = params
+            if filename == '~' and lineno == 0:
+                if funcname == _CPROFILE_DISABLE_FUNC:
+                    continue
+                if funcname == _BUILTIN_EXEC_FUNC:
+                    if not callers:
+                        continue
+                    caller_nc = sum(c[0] for c in callers.values())
+                    if num_calls > caller_nc:
+                        num_calls = caller_nc
+                        cum_calls = sum(c[1] for c in callers.values())
+                        time_per_call = sum(c[2] for c in callers.values())
+                        cum_time = sum(c[3] for c in callers.values())
             if prof.total_tt == 0:
                 percentage = 0.0
             else:
