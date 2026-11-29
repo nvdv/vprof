@@ -98,8 +98,7 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
         self._profile_json.update(json.loads(json_data.decode('utf-8')))
         self._send_response(
             200, headers=(('Content-type', 'application/json; charset=utf-8'),
-                          ('Content-Encoding', 'gzip'),
-                          ('Content-Length', str(len(post_data)))))
+                          ('Content-Length', '0')))
 
     def _send_response(
             self,

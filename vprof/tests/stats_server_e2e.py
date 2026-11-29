@@ -1,0 +1,102 @@
+"""End-to-end HTTP server tests for vprof.stats_server."""
+import functools
+import gzip
+import http.client
+import json
+import threading
+import unittest
+
+from vprof import stats_server
+
+_HOST = 'localhost'
+_POLL_INTERVAL = 0.01
+
+
+class StatsServerEndToEndTest(unittest.TestCase):
+
+    def setUp(self):
+        self.profile_stats = {'p': {'totalTime': 0.25}}
+        handler = functools.partial(
+            stats_server.StatsHandler, self.profile_stats, debug_mode=False
+        )
+        self.server = stats_server.StatsServer((_HOST, 0), handler)
+        self.thread = threading.Thread(
+            target=self.server.serve_forever,
+            kwargs={'poll_interval': _POLL_INTERVAL},
+        )
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+
+    def _request(self, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection(_HOST, self.server.server_port)
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            resp = conn.getresponse()
+            data = resp.read()
+            return resp.status, dict(resp.getheaders()), data
+        finally:
+            conn.close()
+
+    def testGetRootServesProfileHtmlGzipped(self):
+        status, headers, data = self._request('GET', '/')
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get('Content-Encoding'), 'gzip')
+        self.assertIn('text/html', headers.get('Content-type', ''))
+        body = gzip.decompress(data)
+        self.assertIn(b'<title>vprof</title>', body)
+
+    def testGetStaticCssAsset(self):
+        status, headers, data = self._request('GET', '/css/vprof.css')
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get('Content-Encoding'), 'gzip')
+        self.assertIn('text/css', headers.get('Content-type', ''))
+        body = gzip.decompress(data)
+        self.assertIn(b'.main-tab-header', body)
+
+    def testGetStaticAssetWithQueryString(self):
+        status, headers, data = self._request('GET', '/css/vprof.css?v=1')
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get('Content-Encoding'), 'gzip')
+        self.assertIn(b'.main-tab-header', gzip.decompress(data))
+
+    def testGetMissingFileReturns404(self):
+        status, _, _ = self._request('GET', '/no_such_asset.js')
+        self.assertEqual(status, 404)
+
+    def testGetPathTraversalReturns404(self):
+        for bad_path in (
+            '/../__init__.py',
+            '/%2e%2e/__init__.py',
+            '/css/../../stats_server.py',
+        ):
+            status, _, _ = self._request('GET', bad_path)
+            self.assertEqual(status, 404, msg=bad_path)
+
+    def testGetAndPostProfileStats(self):
+        status, headers, data = self._request('GET', '/profile')
+        self.assertEqual(status, 200)
+        self.assertIn('application/json', headers.get('Content-type', ''))
+        self.assertEqual(
+            json.loads(gzip.decompress(data).decode('utf-8')),
+            {'p': {'totalTime': 0.25}},
+        )
+
+        post_payload = gzip.compress(
+            json.dumps({'m': {'totalEvents': 10}}).encode('utf-8')
+        )
+        status, _, _ = self._request(
+            'POST', '/profile', body=post_payload,
+            headers={'Content-Length': str(len(post_payload))},
+        )
+        self.assertEqual(status, 200)
+
+        status, _, data = self._request('GET', '/profile')
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            json.loads(gzip.decompress(data).decode('utf-8')),
+            {'p': {'totalTime': 0.25}, 'm': {'totalEvents': 10}},
+        )
