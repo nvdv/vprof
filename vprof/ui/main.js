@@ -33,10 +33,10 @@ function createFlameGraphTab_(parent, status) {
   parent.append('li')
     .attr('class', status)
     .text('Flame graph')
-    .on('click', (d, i, n) => {
+    .on('click', (event) => {
       d3.selectAll('li')
         .attr('class', 'main-tab-not-selected');
-      d3.select(n[i])
+      d3.select(event.currentTarget)
         .attr('class', 'main-tab-selected');
       showTab_('flame-graph-tab');
     });
@@ -52,10 +52,10 @@ function createMemoryChartTab_(parent, status) {
   parent.append('li')
     .attr('class', status)
     .text('Memory stats')
-    .on('click', (d, i, n) => {
+    .on('click', (event) => {
       d3.selectAll('li')
         .attr('class', 'main-tab-not-selected');
-      d3.select(n[i])
+      d3.select(event.currentTarget)
         .attr('class', 'main-tab-selected');
       showTab_('memory-chart-tab');
     });
@@ -71,10 +71,10 @@ function createCodeHeatmapTab_(parent, status) {
   parent.append('li')
     .attr('class', status)
     .text('Code heatmap')
-    .on('click', (d, i, n) => {
+    .on('click', (event) => {
       d3.selectAll('li')
         .attr('class', 'main-tab-not-selected');
-      d3.select(n[i])
+      d3.select(event.currentTarget)
         .attr('class', 'main-tab-selected');
       showTab_('code-heatmap-tab');
     });
@@ -90,10 +90,10 @@ function createProfilerTab_(parent, status) {
   parent.append('li')
     .attr('class', status)
     .text('Profiler')
-    .on('click', (d, i, n) => {
+    .on('click', (event) => {
       d3.selectAll('li')
         .attr('class', 'main-tab-not-selected');
-      d3.select(n[i])
+      d3.select(event.currentTarget)
         .attr('class', 'main-tab-selected');
       showTab_('profiler-tab');
     });
@@ -199,8 +199,8 @@ function main() {
     .attr('id', 'main-progress-indicator');
 
   let timerId = setInterval(() => {
-    d3.json(JSON_URI, (data) => {
-      if (Object.keys(data).length !== 0) {
+    d3.json(JSON_URI).then((data) => {
+      if (data && Object.keys(data).length !== 0) {
         progressIndicator.remove();
         clearInterval(timerId);
         renderPage(data);

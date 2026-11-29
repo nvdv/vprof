@@ -1,6 +1,10 @@
-declare var require: (id: string) => any;
+declare var require: {
+  (id: string): any;
+  cache: Record<string, any>;
+};
 declare var module: { exports: any };
 declare var global: any;
+declare var __dirname: string;
 
 declare module 'd3' {
   const d3: any;
@@ -28,6 +32,16 @@ declare module 'node:assert/strict' {
 declare module 'node:test' {
   export function describe(name: string, fn: () => void): void;
   export function it(name: string, fn: () => void): void;
+}
+
+declare module 'node:module' {
+  const Module: any;
+  export = Module;
+}
+
+declare module 'node:path' {
+  const path: any;
+  export = path;
 }
 
 interface FlameGraphNode {

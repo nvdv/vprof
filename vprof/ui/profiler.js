@@ -55,8 +55,10 @@ class Profiler {
       .enter()
       .append('tr')
       .attr('class', 'profiler-record-normal')
-      .on('mouseover', (d, i, n) => this.showTooltip_(n[i], tooltip, d))
-      .on('mouseout', (d, i, n) => this.hideTooltip_(n[i], tooltip));
+      .on('mouseover', (event, d) =>
+        this.showTooltip_(event.currentTarget, tooltip, d, event))
+      .on('mouseout', (event) =>
+        this.hideTooltip_(event.currentTarget, tooltip));
 
     records.append('td')
       .attr('class', 'profiler-record-color')
@@ -88,8 +90,9 @@ class Profiler {
    * @param {Object} element - Profiler record element.
    * @param {Object} tooltip - Tooltip element.
    * @param {Object} node - Profiler record info
+   * @param {Object} event - Mouse event.
    */
-  showTooltip_(element, tooltip, node) {
+  showTooltip_(element, tooltip, node, event) {
     d3.select(element).attr('class', 'profiler-record-highlight');
     let funcName = node[2].replace(/</g, "&lt;").replace(/>/g, "&gt;");
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
@@ -100,8 +103,8 @@ class Profiler {
             '<p><b>Number of calls:</b> ' + node[5] +'</p>' +
             '<p><b>Cumulative calls:</b> ' + node[6] +'</p>' +
             '<p><b>Time per call:</b> ' + node[7] +'s</p>')
-      .style('left', d3.event.pageX)
-      .style('top', d3.event.pageY);
+      .style('left', event.pageX + 'px')
+      .style('top', event.pageY + 'px');
   }
 
   /**

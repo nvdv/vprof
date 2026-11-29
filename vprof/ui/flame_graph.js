@@ -76,8 +76,10 @@ class FlameGraph {
       .attr('width', (d) => this.xScale_(d.x1 - d.x0))
       .attr('height', (d) => this.yScale_(d.y1 - d.y0))
       .style('fill', (d) => this.color_(d.data.colorHash))
-      .on('mouseover', (d, i, n) => this.showTooltip_(n[i], tooltip, d.data))
-      .on('mouseout', (d, i, n) => this.hideTooltip_(n[i], tooltip));
+      .on('mouseover', (event, d) =>
+        this.showTooltip_(event.currentTarget, tooltip, d.data, event))
+      .on('mouseout', (event) =>
+        this.hideTooltip_(event.currentTarget, tooltip));
 
     let titles = cells.append('text')
       .attr('x', (d) => this.xScale_(d.x0) + this.TEXT_OFFSET_X)
@@ -98,8 +100,8 @@ class FlameGraph {
         return nodeHeight > this.MIN_TEXT_HEIGHT ? 'visible': 'hidden';
       });
 
-    nodes.on('click', (d) => this.zoomIn_(d, nodes, titles));
-    canvas.on('dblclick', (d) => this.zoomOut_(nodes, titles));
+    nodes.on('click', (event, d) => this.zoomIn_(d, nodes, titles));
+    canvas.on('dblclick', () => this.zoomOut_(nodes, titles));
   }
 
   /**
@@ -192,8 +194,9 @@ class FlameGraph {
    * @param {Object} element - Flame graph node.
    * @param {Object} tooltip - Tooltip element.
    * @param {Object} node - Function call info.
+   * @param {Object} event - Mouse event.
    */
-  showTooltip_(element, tooltip, node) {
+  showTooltip_(element, tooltip, node, event) {
     d3.select(element).attr('class', 'flame-graph-rect-highlight');
     let funcName = node.stack[0].replace(/</g, "&lt;").replace(/>/g, "&gt;");
     let filename = node.stack[1].replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -203,8 +206,8 @@ class FlameGraph {
             '<p><b>Filename:</b> ' + filename +'</p>' +
             '<p><b>Sample count:</b> ' + node.sampleCount + '</p>' +
             '<p><b>Percentage:</b> ' + node.samplePercentage +'%</p>')
-      .style('left', d3.event.pageX)
-      .style('top', d3.event.pageY);
+      .style('left', event.pageX + 'px')
+      .style('top', event.pageY + 'px');
   }
 
   /**

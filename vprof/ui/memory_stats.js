@@ -145,8 +145,8 @@ class MemoryChart {
     let zoom = d3.zoom()
       .scaleExtent(this.ZOOM_SCALE_EXTENT)
       .translateExtent(this.ZOOM_TRANSLATE_EXTENT)
-      .on('zoom', () => {
-        let t = d3.event.transform;
+      .on('zoom', (event) => {
+        let t = event.transform;
         xGroup.call(this.xAxis_.scale(t.rescaleX(this.xScale_)));
         path.attr(
           'transform', 'translate(' + t.x + ' 0) ' + 'scale(' + t.k + ' 1)');
@@ -157,8 +157,8 @@ class MemoryChart {
       .on('mouseover', () => this.showFocus_(focus, focusXLine, focusYLine))
       .on('mouseout', () => this.hideFocus_(
         focus, tooltip, focusXLine, focusYLine))
-      .on('mousemove', () => this.redrawFocus_(
-        canvas, focus, tooltip, focusXLine, focusYLine));
+      .on('mousemove', (event) => this.redrawFocus_(
+        event, canvas, focus, tooltip, focusXLine, focusYLine));
   }
 
   /** Renders memory chart legend. */
@@ -201,19 +201,20 @@ class MemoryChart {
 
   /**
    * Redraws graph focus, guiding lines and tooltip.
+   * @param {Object} event - Mouse event.
    * @param {Object} canvas - Graph canvas.
    * @param {Object} focus - Focus circle.
    * @param {Object} tooltip - Graph tooltip.
    * @param {Object} focusXLine - Guiding line parallel to OY.
    * @param {Object} focusYLine - Guiding line parallel to OX.
    */
-  redrawFocus_(canvas, focus, tooltip,
+  redrawFocus_(event, canvas, focus, tooltip,
     focusXLine, focusYLine) {
     if (!this.data_.codeEvents.length) {
       return;
     }
     let t = d3.zoomTransform(canvas.node());
-    let crds = d3.mouse(canvas.node());
+    let crds = d3.pointer(event, canvas.node());
     let xCoord = (crds[0] - t.x) / t.k;
     let maxIndex = this.data_.codeEvents.length - 1;
     let closestIndex = Math.min(

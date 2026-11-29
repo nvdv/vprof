@@ -62,8 +62,8 @@ class CodeHeatmap {
       .append('div')
       .attr('class', 'heatmap-module-name')
       .style('background-color', (d) => this.heatmapScale_(d.runTime))
-      .on('mouseover', (d) => this.showModuleTooltip_(
-        moduleTooltip, d.runTime, this.data_.runTime))
+      .on('mouseover', (event, d) => this.showModuleTooltip_(
+        moduleTooltip, d.runTime, this.data_.runTime, event))
       .on('mouseout', () => this.hideModuleTooltip_(moduleTooltip))
       .append('text')
       .html((d) => d.name);
@@ -101,12 +101,17 @@ class CodeHeatmap {
     codeContainer.selectAll('.heatmap-src-file')
       .each((d, i) => {
         d3.select(fileContainers[i]).selectAll('.heatmap-src-line-normal')
-          .on('mouseover', (d, j, nodes) => {
-            this.showCodeTooltip_(
-              nodes[j], codeTooltip, renderedSources, i, j, this.data_.runTime);
-          })
-          .on('mouseout', (d, j, nodes) => {
-            this.hideCodeTooltip_(nodes[j], codeTooltip); });
+          .each((_, j, nodes) => {
+            d3.select(nodes[j])
+              .on('mouseover', (event) => {
+                this.showCodeTooltip_(
+                  nodes[j], codeTooltip, renderedSources,
+                  i, j, this.data_.runTime, event);
+              })
+              .on('mouseout', () => {
+                this.hideCodeTooltip_(nodes[j], codeTooltip);
+              });
+          });
       });
   }
 
@@ -115,15 +120,16 @@ class CodeHeatmap {
    * @param {Object} tooltip - Tooltip element.
    * @param {number} moduleTime - Module running time.
    * @param {number} totalTime - Total running time.
+   * @param {Object} event - Mouse event.
    */
-  showModuleTooltip_(tooltip, moduleTime, totalTime) {
+  showModuleTooltip_(tooltip, moduleTime, totalTime, event) {
     let percentage = Math.round(10000 * moduleTime / totalTime) / 100;
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Time spent: </b>'+ moduleTime + ' s</p>' +
             '<p><b>Total running time: </b>' + totalTime + ' s</p>' +
             '<p><b>Percentage: </b>' + percentage + '%</p>')
-      .style('left', d3.event.pageX)
-      .style('top', d3.event.pageY);
+      .style('left', event.pageX + 'px')
+      .style('top', event.pageY + 'px');
   }
 
   /**
@@ -142,8 +148,10 @@ class CodeHeatmap {
    * @param {number} fileIndex - Index of source code file.
    * @param {number} lineIndex - Index of line in file.
    * @param {number} totalTime - Module running time.
+   * @param {Object} event - Mouse event.
    */
-  showCodeTooltip_(element, tooltip, sources, fileIndex, lineIndex, totalTime) {
+  showCodeTooltip_(
+    element, tooltip, sources, fileIndex, lineIndex, totalTime, event) {
     if (!sources[fileIndex].countMap[lineIndex]) {
       return;
     }
@@ -156,8 +164,8 @@ class CodeHeatmap {
             '<p><b>Total running time: </b>' + totalTime + ' s</p>' +
             '<p><b>Percentage: </b>' + percentage + '%</p>' +
             '<p><b>Run count: </b>' + lineRuncount + '</p>')
-      .style('left', d3.event.pageX)
-      .style('top', d3.event.pageY);
+      .style('left', event.pageX + 'px')
+      .style('top', event.pageY + 'px');
   }
 
   /**

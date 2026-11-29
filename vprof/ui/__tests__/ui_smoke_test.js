@@ -2,8 +2,6 @@
 
 const assert = require('node:assert/strict');
 const {describe, it} = require('node:test');
-const d3 = require('d3');
-const mainModule = require('../main.js');
 const {installFakeDom} = require('./dom_helper.js');
 
 /** @returns {VprofProfilePayload} */
@@ -73,8 +71,9 @@ function buildFullPayload() {
 
 describe('UI DOM E2E smoke test', () => {
   it('Renders all four tabs, switches tabs, and toggles help overlay', () => {
-    let env = installFakeDom(d3);
+    let env = installFakeDom();
     try {
+      const mainModule = require('../main.js');
       mainModule.renderPage(buildFullPayload());
 
       let headers = env.body.queryAll('li');
@@ -84,8 +83,8 @@ describe('UI DOM E2E smoke test', () => {
       assert.ok(headers[0].classes.has('main-tab-selected'));
       assert.ok(headers[1].classes.has('main-tab-not-selected'));
 
-      let flameTab = d3.select('#flame-graph-tab').node();
-      let memoryTab = d3.select('#memory-chart-tab').node();
+      let flameTab = env.d3.select('#flame-graph-tab').node();
+      let memoryTab = env.d3.select('#memory-chart-tab').node();
       assert.ok(flameTab.classes.has('active-tab'));
       assert.ok(memoryTab.classes.has('inactive-tab'));
 
@@ -96,7 +95,7 @@ describe('UI DOM E2E smoke test', () => {
 
       // Toggle help panel via the '?' button.
       let helpBtn = env.body.queryAll('.help-button')[0];
-      let activeHelp = d3.select('.active-tab .tabhelp').node();
+      let activeHelp = env.d3.select('.active-tab .tabhelp').node();
       assert.ok(activeHelp.classes.has('inactive-tabhelp'));
       env.dispatchDocumentClick(helpBtn);
       assert.ok(activeHelp.classes.has('active-tabhelp'));
@@ -108,8 +107,9 @@ describe('UI DOM E2E smoke test', () => {
   });
 
   it('Handles empty flame graph callStats and partial configs', () => {
-    let env = installFakeDom(d3);
+    let env = installFakeDom();
     try {
+      const mainModule = require('../main.js');
       let payload = buildFullPayload();
       if (!payload.c) {
         throw new Error('Expected flame graph stats in test payload');

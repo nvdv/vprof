@@ -2,14 +2,13 @@
 
 const assert = require('node:assert/strict');
 const {describe, it} = require('node:test');
-const d3 = require('d3');
-const profilerModule = require('../profiler.js');
 const {installFakeDom} = require('./dom_helper.js');
 
 describe('Profiler test suite', () => {
   it('Renders profiler records and escapes function names', () => {
-    let env = installFakeDom(d3);
+    let env = installFakeDom();
     try {
+      const profilerModule = require('../profiler.js');
       /** @type {ProfilerStats} */
       let data = {
         objectName: 'app.py (module)',
@@ -22,7 +21,9 @@ describe('Profiler test suite', () => {
           ['app.py', 10, 'compute', 0.21, 50.0, 5, 5, 0.042, 0.042, 67890],
         ],
       };
-      let parent = d3.select('body').append('div').attr('id', 'profiler-tab');
+      let parent = env.d3.select('body')
+        .append('div')
+        .attr('id', 'profiler-tab');
       profilerModule.renderProfilerOutput(data, parent);
 
       let rows = env.body.queryAll('.profiler-record-normal');

@@ -1,5 +1,9 @@
 'use strict';
 
+const Module = require('node:module');
+const path = require('node:path');
+const realD3 = require('d3');
+
 class FakeElement {
   constructor(tag, parent = null, datum = undefined) {
     this.tag = tag;
@@ -86,9 +90,13 @@ class FakeElement {
   trigger(eventName) {
     let fn = this.handlers[eventName];
     if (fn) {
-      let siblings = this.parent ? this.parent.children : [this];
-      let idx = siblings.indexOf(this);
-      fn(this.datum, idx >= 0 ? idx : 0, siblings);
+      let event = {
+        currentTarget: this,
+        target: this,
+        pageX: 10,
+        pageY: 20,
+      };
+      fn(event, this.datum);
     }
   }
 }
@@ -254,29 +262,21 @@ class FakeSelection {
   }
 }
 
-function installFakeDom(d3) {
+const UI_DIR = path.resolve(__dirname, '..');
+
+function clearUiModuleCache() {
+  for (let key of Object.keys(require.cache)) {
+    if (key.startsWith(UI_DIR) && !key.includes('__tests__')) {
+      delete require.cache[key];
+    }
+  }
+}
+
+function installFakeDom() {
   let body = new FakeElement('body');
   let docListeners = {};
-  let origSelect = d3.select;
-  let origSelectAll = d3.selectAll;
-  let origAxisBottom = d3.axisBottom;
-  let origAxisLeft = d3.axisLeft;
-  let origZoom = d3.zoom;
-  let origEventDesc = Object.getOwnPropertyDescriptor(d3, 'event');
+  let origLoad = Module._load;
   let origDocument = global.document;
-
-  d3.select = (target) => {
-    if (target === 'body') {
-      return new FakeSelection([body]);
-    }
-    if (typeof target === 'string') {
-      let matches = body.queryAll(target);
-      return new FakeSelection(matches.length ? [matches[0]] : []);
-    }
-    return new FakeSelection(target ? [target] : []);
-  };
-
-  d3.selectAll = (selector) => new FakeSelection(body.queryAll(selector));
 
   let makeAxis = () => {
     let axis = () => {};
@@ -286,21 +286,38 @@ function installFakeDom(d3) {
     axis.tickValues = () => axis;
     return axis;
   };
-  d3.axisBottom = makeAxis;
-  d3.axisLeft = makeAxis;
 
-  d3.zoom = () => {
-    let z = () => {};
-    z.scaleExtent = () => z;
-    z.translateExtent = () => z;
-    z.on = () => z;
-    return z;
-  };
-
-  Object.defineProperty(d3, 'event', {
-    configurable: true,
-    get: () => ({pageX: 10, pageY: 20}),
+  let fakeD3 = Object.assign({}, realD3, {
+    select: (target) => {
+      if (target === 'body') {
+        return new FakeSelection([body]);
+      }
+      if (typeof target === 'string') {
+        let matches = body.queryAll(target);
+        return new FakeSelection(matches.length ? [matches[0]] : []);
+      }
+      return new FakeSelection(target ? [target] : []);
+    },
+    selectAll: (selector) => new FakeSelection(body.queryAll(selector)),
+    axisBottom: makeAxis,
+    axisLeft: makeAxis,
+    zoom: () => {
+      let z = () => {};
+      z.scaleExtent = () => z;
+      z.translateExtent = () => z;
+      z.on = () => z;
+      return z;
+    },
+    pointer: () => [0, 0],
   });
+
+  Module._load = function(request, parent, isMain) {
+    if (request === 'd3') {
+      return fakeD3;
+    }
+    return origLoad.apply(this, arguments);
+  };
+  clearUiModuleCache();
 
   global.document = {
     addEventListener: (eventName, fn) => {
@@ -310,20 +327,15 @@ function installFakeDom(d3) {
 
   return {
     body,
+    d3: fakeD3,
     dispatchDocumentClick: (target) => {
       if (docListeners.click) {
         docListeners.click({target});
       }
     },
     restore: () => {
-      d3.select = origSelect;
-      d3.selectAll = origSelectAll;
-      d3.axisBottom = origAxisBottom;
-      d3.axisLeft = origAxisLeft;
-      d3.zoom = origZoom;
-      if (origEventDesc) {
-        Object.defineProperty(d3, 'event', origEventDesc);
-      }
+      Module._load = origLoad;
+      clearUiModuleCache();
       global.document = origDocument;
     },
   };
