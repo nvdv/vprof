@@ -311,7 +311,7 @@ function installFakeDom() {
     pointer: () => [0, 0],
   });
 
-  Module._load = function(request, parent, isMain) {
+  Module._load = function(request, _parent, _isMain) {
     if (request === 'd3') {
       return fakeD3;
     }

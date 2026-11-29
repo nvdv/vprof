@@ -2,11 +2,12 @@
 import argparse
 import json
 import sys
+from importlib import metadata
 
 from vprof import runner
 from vprof import stats_server
 
-__version__ = '0.38'
+__version__ = metadata.version('vprof')
 
 _PROGRAM_NAME = 'vprof'
 _MODULE_DESC = 'Visual profiler for Python'

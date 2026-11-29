@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -23,6 +30,9 @@ jobs:
         run: |
           npm run build
           uv build
+      - name: Verify minified UI bundle is included in wheel
+        run: |
+          uv run python -c "import glob, zipfile; wheels = glob.glob('dist/*.whl'); assert wheels, 'No wheel built'; names = zipfile.ZipFile(wheels[0]).namelist(); assert 'vprof/ui/vprof_min.js' in names, f'Missing vprof_min.js in {wheels[0]}'"
 
   lint-python:
     runs-on: ubuntu-latest
