@@ -89,7 +89,10 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
             200, headers=(('Content-type', f'{content_type}; charset=utf-8'),
                           ('Content-Encoding', 'gzip'),
                           ('Content-Length', str(len(compressed_content)))))
-        self.wfile.write(compressed_content)
+        try:
+            self.wfile.write(compressed_content)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def do_POST(self) -> None:
         """Handles HTTP POST requests."""

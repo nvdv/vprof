@@ -85,3 +85,13 @@ class StatsHandlerUnittest(unittest.TestCase):
             os.path.dirname(stats_server.__file__), stats_server._STATIC_DIR
         )
         self.assertTrue(os.path.isdir(ui_dir))
+
+    def testDoGetIgnoresClientDisconnect(self):
+        for exc_cls in (BrokenPipeError, ConnectionResetError):
+            handler = _make_handler(path='/profile', profile_json={'p': {}})
+            handler.uri_map = {'/profile': handler._handle_profile}
+            handler._send_response = mock.MagicMock()
+            handler.wfile = mock.MagicMock()
+            handler.wfile.write.side_effect = exc_cls
+            handler.do_GET()
+            handler.wfile.write.assert_called_once()
