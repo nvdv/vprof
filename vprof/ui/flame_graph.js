@@ -239,7 +239,8 @@ class FlameGraph {
     this.parent_.append('div')
       .attr('class', 'content-legend')
       .html('<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
-            '<p><b>Run time:</b> ' + this.data_.runTime + ' s</p>' +
+            '<p><b>Run time:</b> ' +
+            Number(this.data_.runTime).toFixed(4) + ' s</p>' +
             '<p><b>Total samples:</b> ' + this.data_.totalSamples + '</p>' +
             '<p><b>Sample interval:</b> ' + this.data_.sampleInterval +
             ' s</p>' +

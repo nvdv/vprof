@@ -161,8 +161,10 @@ class CodeHeatmap {
     let percentage = Math.round(10000 * lineRuntime / totalTime) / 100;
     d3.select(element).attr('class', 'heatmap-src-line-highlight');
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
-      .html('<p><b>Time spent: </b>' + lineRuntime + ' s</p>' +
-            '<p><b>Total running time: </b>' + totalTime + ' s</p>' +
+      .html('<p><b>Time spent: </b>' +
+            Number(lineRuntime).toFixed(4) + ' s</p>' +
+            '<p><b>Total running time: </b>' +
+            Number(totalTime).toFixed(4) + ' s</p>' +
             '<p><b>Percentage: </b>' + percentage + '%</p>' +
             '<p><b>Run count: </b>' + lineRuncount + '</p>');
     common.positionTooltip(tooltip, event.pageX, event.pageY);

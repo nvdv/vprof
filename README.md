@@ -129,8 +129,7 @@ uv run ruff check vprof examples/log_pipeline.py && uv run mypy vprof examples/l
 ```
 
 ## Contributing
-All contributions are highly encouraged. See [CONTRIBUTING.md](.github/CONTRIBUTING.md)
-for details, or feel free to open an issue or send a pull request.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for details, or feel free to open an issue or send a pull request.
 
 ## License
 
