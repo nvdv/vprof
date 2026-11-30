@@ -33,6 +33,13 @@ class CheckStandardDirUnittest(unittest.TestCase):
         self.assertFalse(
             code_heatmap.check_standard_dir('/usr/local'))
 
+    def testCheckStandardDirIncludesRealStdlib(self):
+        code_heatmap._STDLIB_PATHS = self.original_paths
+        self.assertTrue(code_heatmap.check_standard_dir(os.__file__))
+        self.assertFalse(
+            code_heatmap.check_standard_dir(os.path.abspath(__file__))
+        )
+
 
 class CodeHeatmapCalculatorUnittest(unittest.TestCase):
     def setUp(self):

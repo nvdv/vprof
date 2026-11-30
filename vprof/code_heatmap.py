@@ -4,6 +4,7 @@ import inspect
 import os
 import runpy
 import sys
+import sysconfig
 import time
 from collections import defaultdict
 from collections import deque
@@ -14,19 +15,51 @@ from typing import Any
 from vprof import base_profiler
 from vprof import stats_types
 
-_PREFIXES = (
-    sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix)
-_STDLIB_PATHS = [
-    os.path.abspath(path) for path in sys.path
-    if os.path.isdir(path) and path.startswith(_PREFIXES)]
+
+def _collect_stdlib_paths() -> list[str]:
+    """Collects absolute and symlink-resolved standard library paths."""
+    raw_prefixes = (
+        sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix
+    )
+    prefixes = tuple({
+        os.path.normcase(p)
+        for base in raw_prefixes
+        for p in (os.path.abspath(base), os.path.realpath(base))
+    })
+    candidates: list[str] = []
+    for key in ('stdlib', 'platstdlib'):
+        path = sysconfig.get_path(key)
+        if path:
+            candidates.append(path)
+    for path in sys.path:
+        if os.path.isdir(path):
+            abs_p = os.path.normcase(os.path.abspath(path))
+            real_p = os.path.normcase(os.path.realpath(path))
+            if abs_p.startswith(prefixes) or real_p.startswith(prefixes):
+                candidates.append(path)
+    seen: set[str] = set()
+    result: list[str] = []
+    for path in candidates:
+        for resolved in (os.path.abspath(path), os.path.realpath(path)):
+            if resolved not in seen:
+                seen.add(resolved)
+                result.append(resolved)
+    return result
+
+
+_STDLIB_PATHS = _collect_stdlib_paths()
 
 
 def check_standard_dir(module_path: str) -> bool:
     """Checks whether path belongs to standard library or installed modules."""
     if 'site-packages' in module_path:
         return True
+    norm_path = os.path.normcase(module_path)
+    real_path = os.path.normcase(os.path.realpath(module_path))
     for stdlib_path in _STDLIB_PATHS:
-        if fnmatch.fnmatchcase(module_path, stdlib_path + '*'):
+        pattern = os.path.normcase(stdlib_path) + '*'
+        if (fnmatch.fnmatchcase(norm_path, pattern) or
+                fnmatch.fnmatchcase(real_path, pattern)):
             return True
     return False
 
