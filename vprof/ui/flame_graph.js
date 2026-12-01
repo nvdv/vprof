@@ -36,7 +36,6 @@ class FlameGraph {
     this.xScale_ = d3.scaleLinear().domain([0, 1]).range([0, this.WIDTH]);
     this.yScale_ = d3.scaleLinear().domain([0, 1]).range([0, this.HEIGHT]);
     this.flameGraph_ = d3.partition();
-    this.color_ = color.createColorScale();
   }
 
   /** Renders flame graph. */
@@ -76,7 +75,7 @@ class FlameGraph {
       .attr('y', (d) => this.yScale_(d.y0))
       .attr('width', (d) => this.xScale_(d.x1 - d.x0))
       .attr('height', (d) => this.yScale_(d.y1 - d.y0))
-      .style('fill', (d) => this.color_(d.data.colorHash))
+      .style('fill', (d) => color.getColor(d.data.category))
       .on('mouseover', (event, d) =>
         this.showTooltip_(event.currentTarget, tooltip, d.data, event))
       .on('mouseout', (event) =>
@@ -96,6 +95,7 @@ class FlameGraph {
       .text((d, i, n) => {
         let nodeWidth = n[i].previousElementSibling.getAttribute('width');
         return FlameGraph.getTruncatedNodeName_(d.data, nodeWidth); })
+      .style('fill', (d) => color.getTextColor(d.data.category))
       .attr('visibility', (d, i, n) => {
         let nodeHeight = n[i].previousElementSibling.getAttribute('height');
         return nodeHeight > this.MIN_TEXT_HEIGHT ? 'visible': 'hidden';
@@ -272,7 +272,8 @@ class FlameGraph {
             '<p><b>Total samples:</b> ' + this.data_.totalSamples + '</p>' +
             '<p><b>Sample interval:</b> ' + this.data_.sampleInterval +
             ' s</p>' +
-            '<p><b>Timestamp:</b> ' + launchTime +'</p>')
+            '<p><b>Timestamp:</b> ' + launchTime + '</p>' +
+            color.getColorLegendHtml())
       .style('right', '12px')
       .style('top', '38px');
   }

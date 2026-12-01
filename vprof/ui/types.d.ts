@@ -44,11 +44,14 @@ declare module 'node:path' {
   export = path;
 }
 
+type CodeOrigin = 'user' | 'third_party' | 'stdlib' | 'builtin';
+
 interface FlameGraphNode {
   stack: [string, string, number];
   sampleCount: number;
   samplePercentage: number;
   colorHash: number;
+  category?: CodeOrigin;
   children: FlameGraphNode[];
 }
 
@@ -89,7 +92,7 @@ interface MemoryStats {
 
 type ProfilerRecord = [
   string, number, string, number, number,
-  number, number, number, number, number
+  number, number, number, string | number, number, boolean?, CodeOrigin?
 ];
 
 interface ProfilerStats {

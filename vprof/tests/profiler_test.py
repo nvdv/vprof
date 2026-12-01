@@ -4,6 +4,7 @@ from unittest import mock
 
 from vprof import base_profiler
 from vprof import profiler
+from vprof import stats_types
 
 
 class ProfilerUnittest(unittest.TestCase):
@@ -21,11 +22,14 @@ class ProfilerUnittest(unittest.TestCase):
         }
         expected_results = [
             ('fname2', 11, '<func3>', 0.045, 60.0, 20, 15, 0.003, 'fname2',
-             base_profiler.hash_name('<func3> @ fname2'), False),
+             base_profiler.hash_name('<func3> @ fname2'), False,
+             stats_types.CodeOrigin.USER),
             ('fname1', 5, 'func2', 0.02, 26.6667, 15, 10, 0.002, 'fname1',
-             base_profiler.hash_name('func2 @ fname1'), False),
+             base_profiler.hash_name('func2 @ fname1'), False,
+             stats_types.CodeOrigin.USER),
             ('fname1', 1, 'func1', 0.01, 13.3333, 10, 5, 0.001, 'fname1',
-             base_profiler.hash_name('func1 @ fname1'), False),
+             base_profiler.hash_name('func1 @ fname1'), False,
+             stats_types.CodeOrigin.USER),
         ]
 
         self.assertListEqual(

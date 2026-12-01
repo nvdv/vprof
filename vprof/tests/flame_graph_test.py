@@ -4,6 +4,7 @@ from unittest import mock
 
 from vprof import base_profiler
 from vprof import flame_graph
+from vprof import stats_types
 
 
 class StatProfilerUnittest(unittest.TestCase):
@@ -25,20 +26,24 @@ class StatProfilerUnittest(unittest.TestCase):
             'stack': ('foo', 'f', 1),
             'sampleCount': 100,
             'colorHash': base_profiler.hash_name('foo @ f'),
+            'category': stats_types.CodeOrigin.USER,
             'samplePercentage': 100.0,
             'children': [{
                 'stack': ('bar', 'f', 2),
                 'sampleCount': 70,
                 'colorHash': base_profiler.hash_name('bar @ f'),
+                'category': stats_types.CodeOrigin.USER,
                 'samplePercentage': 70.0,
                 'children': [{
                     'stack': ('baz', 'f', 3),
                     'sampleCount': 50,
                     'colorHash': base_profiler.hash_name('baz @ f'),
+                    'category': stats_types.CodeOrigin.USER,
                     'samplePercentage': 50.0,
                     'children': [{
                         'stack': ('0', 'e', 4),
                         'colorHash': base_profiler.hash_name('0 @ e'),
+                        'category': stats_types.CodeOrigin.USER,
                         'sampleCount': 40,
                         'samplePercentage': 40.0,
                         'children': []

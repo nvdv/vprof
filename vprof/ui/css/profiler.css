@@ -98,6 +98,6 @@
   margin: 0;
 }
 
-.profiler-hide-stdlib .profiler-record-stdlib {
+.profiler-user-only .profiler-record-non-user {
   display: none;
 }

@@ -1,8 +1,18 @@
 """TypedDict contracts for profiler JSON payloads."""
+import enum
 from collections.abc import Sequence
 from typing import Any
 from typing import Literal
 from typing import TypedDict
+
+
+class CodeOrigin(str, enum.Enum):
+    """Origin category for a profiled function or module."""
+
+    USER = 'user'
+    THIRD_PARTY = 'third_party'
+    STDLIB = 'stdlib'
+    BUILTIN = 'builtin'
 
 
 class FlameGraphNode(TypedDict):
@@ -13,6 +23,7 @@ class FlameGraphNode(TypedDict):
     sampleCount: int
     samplePercentage: float
     colorHash: int
+    category: CodeOrigin
 
 
 class _FlameGraphStatsBase(TypedDict):
@@ -77,7 +88,7 @@ class MemoryStats(_MemoryStatsBase, total=False):
 
 
 ProfilerCallRecord = tuple[
-    str, int, str, float, float, int, int, float, str, int, bool
+    str, int, str, float, float, int, int, float, str, int, bool, CodeOrigin
 ]
 
 

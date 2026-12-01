@@ -4,17 +4,18 @@ import sys
 import unittest
 from collections import defaultdict
 
+from vprof import base_profiler
 from vprof import code_heatmap
 
 
 class CheckStandardDirUnittest(unittest.TestCase):
 
     def setUp(self):
-        self.original_paths = code_heatmap._STDLIB_PATHS
-        code_heatmap._STDLIB_PATHS = ['/usr/local/python/lib']
+        self.original_paths = base_profiler._STDLIB_PATHS
+        base_profiler._STDLIB_PATHS = ['/usr/local/python/lib']
 
     def tearDown(self):
-        code_heatmap._STDLIB_PATHS = self.original_paths
+        base_profiler._STDLIB_PATHS = self.original_paths
 
     def testCheckStandardDir(self):
         self.assertTrue(
@@ -34,7 +35,7 @@ class CheckStandardDirUnittest(unittest.TestCase):
             code_heatmap.check_standard_dir('/usr/local'))
 
     def testCheckStandardDirIncludesRealStdlib(self):
-        code_heatmap._STDLIB_PATHS = self.original_paths
+        base_profiler._STDLIB_PATHS = self.original_paths
         self.assertTrue(code_heatmap.check_standard_dir(os.__file__))
         self.assertFalse(
             code_heatmap.check_standard_dir(os.path.abspath(__file__))

@@ -5,15 +5,12 @@ const {describe, it} = require('node:test');
 const colorModule = require('../color.js');
 
 describe('Color module test suite', () => {
-  it('Check createColorScale maps hashes to color strings', () => {
-    let scale = colorModule.createColorScale();
-    assert.strictEqual(typeof scale, 'function');
-    let c1 = scale(0);
-    let c2 = scale(123456789);
-    let c3 = scale(Math.pow(2, 32));
-    assert.strictEqual(typeof c1, 'string');
-    assert.strictEqual(typeof c2, 'string');
-    assert.strictEqual(typeof c3, 'string');
-    assert.notStrictEqual(c1, c2);
+  it('Maps code-origin categories to fill and text colors', () => {
+    assert.strictEqual(colorModule.getColor('user'), '#e0ad42');
+    assert.strictEqual(colorModule.getColor('stdlib'), '#6eb6a6');
+    assert.strictEqual(
+      colorModule.getColor('unknown'), colorModule.CODE_CATEGORIES[0].color);
+    assert.strictEqual(colorModule.getTextColor('user'), '#2c3539');
+    assert.strictEqual(colorModule.getTextColor('builtin'), '#fffdf6');
   });
 });

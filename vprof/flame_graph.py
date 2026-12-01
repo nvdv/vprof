@@ -105,13 +105,15 @@ class _StatProfiler:
         sample_percent = self._get_percentage(
             node['sampleCount'], total_samples)
         color_hash = base_profiler.hash_name(f'{funcname} @ {filename}')
+        category = base_profiler.classify_code_origin(filename)
         return {
             'stack': node['stack'],
             'children': [self._format_tree(child, total_samples)
                          for child in node['children']],
             'sampleCount': node['sampleCount'],
             'samplePercentage': sample_percent,
-            'colorHash': color_hash
+            'colorHash': color_hash,
+            'category': category,
         }
 
     @property

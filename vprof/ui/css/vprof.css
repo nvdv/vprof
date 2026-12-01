@@ -173,6 +173,30 @@ svg {
   font-weight: 600;
 }
 
+.color-legend {
+  border-top: 1px solid #d8d0be;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 5px;
+  padding-top: 5px;
+}
+
+.color-legend-item {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.color-legend-swatch {
+  border: 1px solid rgba(44, 53, 57, 0.2);
+  border-radius: 2px;
+  display: inline-block;
+  height: 9px;
+  width: 9px;
+}
+
 .content-tooltip {
   background: #fffdf6;
   border: 1px solid #93a1a1;

@@ -7,20 +7,10 @@ import time
 from typing import Any
 
 from vprof import base_profiler
-from vprof import code_heatmap
 from vprof import stats_types
 
 _BUILTIN_EXEC_FUNC = '<built-in method builtins.exec>'
 _CPROFILE_DISABLE_FUNC = "<method 'disable' of '_lsprof.Profiler' objects>"
-
-
-def _is_stdlib_file(filename: str) -> bool:
-    """Returns True if filename is a builtin, frozen module, or stdlib."""
-    return (
-        filename == '~'
-        or filename.startswith('<frozen ')
-        or code_heatmap.check_standard_dir(filename)
-    )
 
 
 class Profiler(base_profiler.BaseProfiler):
@@ -56,10 +46,15 @@ class Profiler(base_profiler.BaseProfiler):
             cum_time = round(cum_time, 4)
             func_name = f'{funcname} @ {filename}'
             color_hash = base_profiler.hash_name(func_name)
-            is_stdlib = _is_stdlib_file(filename)
+            category = base_profiler.classify_code_origin(filename)
+            is_stdlib = category in (
+                stats_types.CodeOrigin.STDLIB,
+                stats_types.CodeOrigin.BUILTIN,
+            )
             records.append(
                 (filename, lineno, funcname, cum_time, percentage, num_calls,
-                 cum_calls, time_per_call, filename, color_hash, is_stdlib))
+                 cum_calls, time_per_call, filename, color_hash, is_stdlib,
+                 category))
         return sorted(records, key=operator.itemgetter(4), reverse=True)
 
     def _profile_package(self) -> stats_types.ProfilerStats:

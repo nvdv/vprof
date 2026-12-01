@@ -21,7 +21,6 @@ class Profiler {
 
     this.data_ = data;
     this.parent_ = parent;
-    this.color_ = color.createColorScale();
   }
 
   /** Renders profiler output */
@@ -55,7 +54,9 @@ class Profiler {
       .enter()
       .append('tr')
       .attr('class', 'profiler-record-normal')
-      .classed('profiler-record-stdlib', (d) => Boolean(d[10]))
+      .classed(
+        'profiler-record-non-user',
+        (d) => (d[11] ? d[11] !== 'user' : Boolean(d[10])))
       .on('mouseover', (event, d) =>
         this.showTooltip_(event.currentTarget, tooltip, d, event))
       .on('mouseout', (event) =>
@@ -63,7 +64,7 @@ class Profiler {
 
     records.append('td')
       .attr('class', 'profiler-record-color')
-      .style('background', (d) => this.color_(d[9]));
+      .style('background', (d) => color.getColor(d[11]));
 
     records.append('td')
       .attr('class', 'profiler-record-percentage')
@@ -134,7 +135,8 @@ class Profiler {
             Number(this.data_.totalTime).toFixed(4) + 's</p>' +
             '<p><b>Primitive calls:</b> ' + this.data_.primitiveCalls + '</p>' +
             '<p><b>Total calls:</b> ' + this.data_.totalCalls + '</p>' +
-            '<p><b>Timestamp:</b> ' + launchTime +'</p>');
+            '<p><b>Timestamp:</b> ' + launchTime + '</p>' +
+            color.getColorLegendHtml());
 
     let filterLabel = legendWrap.append('label')
       .attr('class', 'profiler-filter');
@@ -142,10 +144,10 @@ class Profiler {
       .attr('type', 'checkbox')
       .on('change', (event) => {
         recordsTable.classed(
-          'profiler-hide-stdlib', Boolean(event.currentTarget.checked));
+          'profiler-user-only', Boolean(event.currentTarget.checked));
       });
     filterLabel.append('span')
-      .text(' Hide stdlib & builtins');
+      .text(' User code only');
   }
 
   /** Renders profiler tab help. */

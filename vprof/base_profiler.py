@@ -1,13 +1,70 @@
 """Base class of a profiler wrapper."""
+import fnmatch
 import inspect
 import multiprocessing
 import os
 import pkgutil
 import sys
+import sysconfig
 import zlib
 from collections.abc import Callable
 from collections.abc import Mapping
 from typing import Any
+
+from vprof import stats_types
+
+CodeOrigin = stats_types.CodeOrigin
+
+
+def _collect_stdlib_paths() -> list[str]:
+    """Collects absolute and symlink-resolved standard library paths."""
+    raw_prefixes = (
+        sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix
+    )
+    prefixes = tuple({
+        os.path.normcase(p)
+        for base in raw_prefixes
+        for p in (os.path.abspath(base), os.path.realpath(base))
+    })
+    candidates: list[str] = []
+    for key in ('stdlib', 'platstdlib'):
+        path = sysconfig.get_path(key)
+        if path:
+            candidates.append(path)
+    for path in sys.path:
+        if os.path.isdir(path):
+            abs_p = os.path.normcase(os.path.abspath(path))
+            real_p = os.path.normcase(os.path.realpath(path))
+            if abs_p.startswith(prefixes) or real_p.startswith(prefixes):
+                candidates.append(path)
+    seen: set[str] = set()
+    result: list[str] = []
+    for path in candidates:
+        for resolved in (os.path.abspath(path), os.path.realpath(path)):
+            if resolved not in seen:
+                seen.add(resolved)
+                result.append(resolved)
+    return result
+
+
+_STDLIB_PATHS = _collect_stdlib_paths()
+
+
+def classify_code_origin(filename: str) -> CodeOrigin:
+    """Classifies a file path as user, third_party, stdlib, or builtin."""
+    if not filename or filename == '~' or (
+            filename.startswith('<') and filename.endswith('>')):
+        return CodeOrigin.BUILTIN
+    if 'site-packages' in filename or 'dist-packages' in filename:
+        return CodeOrigin.THIRD_PARTY
+    norm_path = os.path.normcase(filename)
+    real_path = os.path.normcase(os.path.realpath(filename))
+    for stdlib_path in _STDLIB_PATHS:
+        pattern = os.path.normcase(stdlib_path) + '*'
+        if (fnmatch.fnmatchcase(norm_path, pattern) or
+                fnmatch.fnmatchcase(real_path, pattern)):
+            return CodeOrigin.STDLIB
+    return CodeOrigin.USER
 
 
 def get_pkg_module_names(package_path: str) -> set[str]:
