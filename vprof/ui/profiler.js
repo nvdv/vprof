@@ -72,7 +72,7 @@ class Profiler {
 
     records.append('td')
       .attr('class', 'profiler-record-funcname')
-      .html((d) => d[2].replace(/</g, "&lt;").replace(/>/g, "&gt;"));
+      .html((d) => common.escapeHtml(d[2]));
 
     records.append('td')
       .attr('class', 'profiler-record-filename')
@@ -98,7 +98,7 @@ class Profiler {
     d3.select(element)
       .classed('profiler-record-normal', false)
       .classed('profiler-record-highlight', true);
-    let funcName = node[2].replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    let funcName = common.escapeHtml(node[2]);
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Function name:</b> ' + funcName + '</p>' +
             '<p><b>Line number:</b> ' + node[1] +'</p>' +

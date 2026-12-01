@@ -109,12 +109,13 @@ class _CodeEventsTracker:
             self, frame: FrameType, event: str, _arg: Any
     ) -> Any:
         """Checks memory usage when 'line' event occurs."""
-        if frame.f_code.co_filename not in self.target_modules:
+        code = frame.f_code
+        if code.co_filename not in self.target_modules:
             return None
         if event == 'line':
             self._events_list.append(
                 (frame.f_lineno, self._process.memory_info().rss,
-                 frame.f_code.co_name, frame.f_code.co_filename))
+                 base_profiler.get_code_name(code), code.co_filename))
         return self._trace_memory_usage
 
     @property

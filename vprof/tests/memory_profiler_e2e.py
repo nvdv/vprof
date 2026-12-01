@@ -7,6 +7,7 @@ import threading
 import unittest
 import urllib.request
 
+from vprof import base_profiler
 from vprof import memory_profiler
 from vprof import runner
 from vprof import stats_server
@@ -108,10 +109,11 @@ class MemoryProfilerFunctionEndToEndTest(unittest.TestCase):
         _, start_line = inspect.getsourcelines(self._func)
         self.assertEqual(stats['m']['objectName'],
                          f'_func @ {curr_filename} (function)')
+        expected_name = base_profiler.get_code_name(self._func.__code__)
         self.assertEqual(stats['m']['totalEvents'], 2)
         self.assertEqual(stats['m']['codeEvents'][0][0], 1)
         self.assertEqual(stats['m']['codeEvents'][0][1], start_line + 1)
-        self.assertEqual(stats['m']['codeEvents'][0][3], '_func')
+        self.assertEqual(stats['m']['codeEvents'][0][3], expected_name)
         self.assertEqual(stats['m']['codeEvents'][1][0], 2)
         self.assertEqual(stats['m']['codeEvents'][1][1], start_line + 2)
-        self.assertEqual(stats['m']['codeEvents'][1][3], '_func')
+        self.assertEqual(stats['m']['codeEvents'][1][3], expected_name)

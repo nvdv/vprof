@@ -64,7 +64,27 @@ function positionTooltip(tooltip, x, y) {
   tooltip.style('left', left + 'px').style('top', top + 'px');
 }
 
+/**
+ * Escapes angle brackets for safe HTML tooltip/table interpolation.
+ * @param {string} s - Input string.
+ * @returns {string}
+ */
+function escapeHtml(s) {
+  return s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * Compacts Python co_qualname by removing noisy .<locals>. segments.
+ * @param {string} name - Raw function name or qualname.
+ * @returns {string}
+ */
+function formatFuncName(name) {
+  return name.replace(/\.<locals>\./g, '.');
+}
+
 module.exports = {
+  'escapeHtml': escapeHtml,
+  'formatFuncName': formatFuncName,
   'shortenString': shortenString,
   'formatTimestamp': formatTimestamp,
   'positionTooltip': positionTooltip,

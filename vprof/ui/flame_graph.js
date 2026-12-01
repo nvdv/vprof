@@ -239,7 +239,7 @@ class FlameGraph {
    */
   showTooltip_(element, tooltip, node, event) {
     d3.select(element).attr('class', 'flame-graph-rect-highlight');
-    let funcName = node.stack[0].replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    let funcName = common.escapeHtml(common.formatFuncName(node.stack[0]));
     let filename = node.stack[1].replace(/</g, "&lt;").replace(/>/g, "&gt;");
     let percentage = Math.round(Number(node.samplePercentage) * 100) / 100;
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
@@ -299,8 +299,9 @@ class FlameGraph {
    * @returns {string}
    */
   static getNodeName_(d) {
+    let funcName = common.formatFuncName(d.stack[0]);
     let base = d.stack[1].split(/[\\/]/).pop() || d.stack[1];
-    return d.stack[0] + ' (' + base + ':' + d.stack[2] + ')';
+    return funcName + ' (' + base + ':' + d.stack[2] + ')';
   }
 
   /**
@@ -315,12 +316,12 @@ class FlameGraph {
     if (maxChars < 5) {
       return '';
     }
-    let funcName = d.stack[0];
-    let base = d.stack[1].split(/[\\/]/).pop() || d.stack[1];
-    let full = funcName + ' (' + base + ':' + d.stack[2] + ')';
+    let full = FlameGraph.getNodeName_(d);
     if (full.length <= maxChars) {
       return full;
     }
+    let funcName = common.formatFuncName(d.stack[0]);
+    let base = d.stack[1].split(/[\\/]/).pop() || d.stack[1];
     let withFile = funcName + ' (' + base + ')';
     if (withFile.length <= maxChars) {
       return withFile;

@@ -49,10 +49,11 @@ class _StatProfiler:
         """
         stack = []
         while frame and frame != self.base_frame:
+            code = frame.f_code
             stack.append((
-                frame.f_code.co_name,
-                frame.f_code.co_filename,
-                frame.f_code.co_firstlineno))
+                base_profiler.get_code_name(code),
+                code.co_filename,
+                code.co_firstlineno))
             frame = frame.f_back
         if stack:
             self._stats[tuple(stack)] += 1

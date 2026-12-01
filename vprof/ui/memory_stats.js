@@ -332,7 +332,7 @@ class MemoryChart {
   static generateTooltipText_(stats) {
     let result = '';
     if (stats) {
-      let functionName = stats[3].replace('<', '[').replace('>',  ']');
+      let functionName = common.escapeHtml(common.formatFuncName(stats[3]));
       result = ('<p><b>Executed line:</b> ' + stats[0] + '</p>' +
                 '<p><b>Line number:</b> ' + stats[1] + '</p>' +
                 '<p><b>Function name:</b> ' + functionName + '</p>' +

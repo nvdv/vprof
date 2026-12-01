@@ -11,7 +11,7 @@ describe('Memory stats test suite', () => {
     let expectedResult = (
       '<p><b>Executed line:</b> 10</p>' +
       '<p><b>Line number:</b> 11</p>' +
-      '<p><b>Function name:</b> [func]</p>' +
+      '<p><b>Function name:</b> &lt;func&gt;</p>' +
       '<p><b>Filename:</b> foo.py</p>' +
       '<p><b>Memory usage:</b> 15 MB</p>');
 
