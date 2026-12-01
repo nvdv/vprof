@@ -29,7 +29,7 @@ def get_pkg_module_names(package_path: str) -> set[str]:
 
 def hash_name(name: str) -> int:
     """Computes hash of the name."""
-    return zlib.adler32(name.encode('utf-8'))
+    return zlib.crc32(name.encode('utf-8'))
 
 
 class ProcessWithException(multiprocessing.Process):

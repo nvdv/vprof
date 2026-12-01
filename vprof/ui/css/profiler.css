@@ -78,3 +78,26 @@
   max-width: 100%;
   position: static;
 }
+
+.profiler-filter {
+  align-items: center;
+  color: #2c3539;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 11.5px;
+  gap: 5px;
+  margin-top: 8px;
+  user-select: none;
+}
+
+.profiler-filter input {
+  accent-color: #268bd2;
+  cursor: pointer;
+  margin: 0;
+}
+
+.profiler-hide-stdlib .profiler-record-stdlib {
+  display: none;
+}

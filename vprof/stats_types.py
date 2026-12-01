@@ -77,7 +77,7 @@ class MemoryStats(_MemoryStatsBase, total=False):
 
 
 ProfilerCallRecord = tuple[
-    str, int, str, float, float, int, int, float, str, int
+    str, int, str, float, float, int, int, float, str, int, bool
 ]
 
 

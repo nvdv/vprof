@@ -47,7 +47,7 @@ class Profiler {
         '<td>Line</td>' +
         '<td>Time</td>');
 
-    this.renderLegend_(content);
+    this.renderLegend_(content, recordsTable);
     this.renderHelp_();
 
     let records = recordsTable.selectAll('.profiler-record-normal')
@@ -55,6 +55,7 @@ class Profiler {
       .enter()
       .append('tr')
       .attr('class', 'profiler-record-normal')
+      .classed('profiler-record-stdlib', (d) => Boolean(d[10]))
       .on('mouseover', (event, d) =>
         this.showTooltip_(event.currentTarget, tooltip, d, event))
       .on('mouseout', (event) =>
@@ -93,7 +94,9 @@ class Profiler {
    * @param {Object} event - Mouse event.
    */
   showTooltip_(element, tooltip, node, event) {
-    d3.select(element).attr('class', 'profiler-record-highlight');
+    d3.select(element)
+      .classed('profiler-record-normal', false)
+      .classed('profiler-record-highlight', true);
     let funcName = node[2].replace(/</g, "&lt;").replace(/>/g, "&gt;");
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Function name:</b> ' + funcName + '</p>' +
@@ -112,16 +115,18 @@ class Profiler {
    * @param {Object} tooltip - Tooltip element.
    */
   hideTooltip_(element, tooltip) {
-    d3.select(element).attr('class', 'profiler-record-normal');
+    d3.select(element)
+      .classed('profiler-record-highlight', false)
+      .classed('profiler-record-normal', true);
     tooltip.attr('class', 'content-tooltip content-tooltip-invisible');
   }
 
-  /** Renders profiler tab legend. */
-  renderLegend_(parent) {
+  /** Renders profiler tab legend and stdlib filter toggle. */
+  renderLegend_(parent, recordsTable) {
     let launchTime = common.formatTimestamp(this.data_.timestamp);
-    parent.append('div')
-      .attr('class', 'profiler-legend')
-      .append('div')
+    let legendWrap = parent.append('div')
+      .attr('class', 'profiler-legend');
+    legendWrap.append('div')
       .attr('class', 'content-legend')
       .append('text')
       .html('<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
@@ -130,6 +135,17 @@ class Profiler {
             '<p><b>Primitive calls:</b> ' + this.data_.primitiveCalls + '</p>' +
             '<p><b>Total calls:</b> ' + this.data_.totalCalls + '</p>' +
             '<p><b>Timestamp:</b> ' + launchTime +'</p>');
+
+    let filterLabel = legendWrap.append('label')
+      .attr('class', 'profiler-filter');
+    filterLabel.append('input')
+      .attr('type', 'checkbox')
+      .on('change', (event) => {
+        recordsTable.classed(
+          'profiler-hide-stdlib', Boolean(event.currentTarget.checked));
+      });
+    filterLabel.append('span')
+      .text(' Hide stdlib & builtins');
   }
 
   /** Renders profiler tab help. */

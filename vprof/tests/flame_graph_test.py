@@ -2,6 +2,7 @@
 import unittest
 from unittest import mock
 
+from vprof import base_profiler
 from vprof import flame_graph
 
 
@@ -23,21 +24,21 @@ class StatProfilerUnittest(unittest.TestCase):
         expected_result = {
             'stack': ('foo', 'f', 1),
             'sampleCount': 100,
-            'colorHash': 159121963,
+            'colorHash': base_profiler.hash_name('foo @ f'),
             'samplePercentage': 100.0,
             'children': [{
                 'stack': ('bar', 'f', 2),
                 'sampleCount': 70,
-                'colorHash': 152764956,
+                'colorHash': base_profiler.hash_name('bar @ f'),
                 'samplePercentage': 70.0,
                 'children': [{
                     'stack': ('baz', 'f', 3),
                     'sampleCount': 50,
-                    'colorHash': 155386404,
+                    'colorHash': base_profiler.hash_name('baz @ f'),
                     'samplePercentage': 50.0,
                     'children': [{
                         'stack': ('0', 'e', 4),
-                        'colorHash': 47841558,
+                        'colorHash': base_profiler.hash_name('0 @ e'),
                         'sampleCount': 40,
                         'samplePercentage': 40.0,
                         'children': []
