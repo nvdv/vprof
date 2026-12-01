@@ -27,8 +27,9 @@ class MemoryChart {
     this.DOT_RADIUS = 3;
     this.TOOLTIP_OFFSET = 35;
     this.HELP_MESSAGE = (
-      '<p>&#8226; Scroll on graph to zoom</p>'+
-      '<p>&#8226; Drag to select required area</p>');
+      '<p>&#8226; Scroll on graph to zoom</p>' +
+      '<p>&#8226; Drag to pan when zoomed in</p>' +
+      '<p>&#8226; Double click to reset zoom</p>');
 
     this.data_ = data;
     this.parent_ = parent;
@@ -52,7 +53,9 @@ class MemoryChart {
     this.AXIS_TEXT_Y = 12;
     this.AXIS_TEXT_Y_OFFSET = 30;
     this.ZOOM_SCALE_EXTENT = [1, 100];
-    this.ZOOM_TRANSLATE_EXTENT = [[0, 0], [this.WIDTH, this.HEIGHT]];
+    this.ZOOM_EXTENT = [[0, 0], [this.GRAPH_WIDTH, this.GRAPH_HEIGHT]];
+    this.ZOOM_TRANSLATE_EXTENT = [
+      [0, 0], [this.GRAPH_WIDTH, this.GRAPH_HEIGHT]];
 
     this.xScale_ = d3.scaleLinear()
       .domain(d3.extent(this.data_.codeEvents, (d) => d[0]))
@@ -97,10 +100,16 @@ class MemoryChart {
 
   /** Renders memory chart. */
   render() {
-    let canvas = this.memoryUsageGraph_.append('svg')
+    let svg = this.memoryUsageGraph_.append('svg')
       .attr('width', this.WIDTH)
-      .attr('height', this.HEIGHT)
-      .append('g')
+      .attr('height', this.HEIGHT);
+    svg.append('defs')
+      .append('clipPath')
+      .attr('id', 'memory-graph-clip')
+      .append('rect')
+      .attr('width', this.GRAPH_WIDTH)
+      .attr('height', this.GRAPH_HEIGHT);
+    let canvas = svg.append('g')
       .attr('transform',
         'translate(' + this.MARGIN_LEFT + ',' + this.MARGIN_TOP + ')');
 
@@ -111,7 +120,16 @@ class MemoryChart {
     this.renderLegend_();
     this.renderHelp_();
 
-    let graphGroup = canvas.append('g');
+    canvas.append('rect')
+      .attr('class', 'memory-graph-overlay')
+      .attr('width', this.GRAPH_WIDTH)
+      .attr('height', this.GRAPH_HEIGHT)
+      .style('fill', 'none')
+      .style('pointer-events', 'all');
+
+    let graphGroup = canvas.append('g')
+      .attr('clip-path', 'url(#memory-graph-clip)')
+      .append('g');
     graphGroup.append('path')
       .attr('class', 'memory-graph')
       .attr('d', this.memoryArea_(this.data_.codeEvents));
@@ -152,6 +170,7 @@ class MemoryChart {
 
     let zoom = d3.zoom()
       .scaleExtent(this.ZOOM_SCALE_EXTENT)
+      .extent(this.ZOOM_EXTENT)
       .translateExtent(this.ZOOM_TRANSLATE_EXTENT)
       .on('zoom', (event) => {
         let t = event.transform;
@@ -160,7 +179,16 @@ class MemoryChart {
           'transform', 'translate(' + t.x + ' 0) ' + 'scale(' + t.k + ' 1)');
       });
 
-    canvas.call(zoom);
+    canvas.call(zoom)
+      .on('dblclick.zoom', null)
+      .on('dblclick', () => {
+        if (typeof canvas.transition === 'function') {
+          canvas.transition().duration(200).call(
+            zoom.transform, d3.zoomIdentity);
+        } else {
+          canvas.call(zoom.transform, d3.zoomIdentity);
+        }
+      });
     canvas.style('pointer-events', 'all')
       .on('mouseover', () => this.showFocus_(focus, focusXLine, focusYLine))
       .on('mouseout', () => this.hideFocus_(
@@ -177,7 +205,7 @@ class MemoryChart {
     let delta = events.length ?
       events[events.length - 1][2] - events[0][2] : 0;
     let deltaStr = (delta >= 0 ? '+' : '') + delta.toFixed(2) + ' MB';
-    this.parent_.append('div')
+    this.legend_ = this.parent_.append('div')
       .attr('class', 'content-legend')
       .html('<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
             '<p><b>Peak RSS:</b> ' + peakRss.toFixed(2) + ' MB</p>' +
@@ -251,7 +279,39 @@ class MemoryChart {
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html(tooltipText);
     common.positionTooltip(
-      tooltip, this.TABLE_WIDTH + closestX, closestY - this.TOOLTIP_OFFSET);
+      tooltip, this.TABLE_WIDTH + closestX,
+      Math.max(36, closestY + this.MARGIN_TOP));
+    this.avoidLegendOverlap_(tooltip);
+  }
+
+  /**
+   * Nudges the tooltip out of the way if it overlaps the metadata legend.
+   * @param {Object} tooltip - Graph tooltip selection.
+   */
+  avoidLegendOverlap_(tooltip) {
+    let tipNode = tooltip.node ? tooltip.node() : null;
+    let legendNode = this.legend_ && this.legend_.node ?
+      this.legend_.node() : null;
+    if (!tipNode || !legendNode || !tipNode.getBoundingClientRect ||
+        !legendNode.getBoundingClientRect) {
+      return;
+    }
+    let tipRect = tipNode.getBoundingClientRect();
+    let legRect = legendNode.getBoundingClientRect();
+    let overlaps = (
+      tipRect.left < legRect.right && tipRect.right > legRect.left &&
+      tipRect.top < legRect.bottom && tipRect.bottom > legRect.top);
+    if (!overlaps) {
+      return;
+    }
+    let scrollX = typeof window !== 'undefined' ? (window.scrollX || 0) : 0;
+    let scrollY = typeof window !== 'undefined' ? (window.scrollY || 0) : 0;
+    let leftOfLegend = legRect.left + scrollX - tipRect.width - 10;
+    if (leftOfLegend >= 8) {
+      tooltip.style('left', leftOfLegend + 'px');
+    } else {
+      tooltip.style('top', (legRect.bottom + scrollY + 8) + 'px');
+    }
   }
 
   /**

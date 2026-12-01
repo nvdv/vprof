@@ -73,6 +73,7 @@
   fill: none;
   stroke: #2aa198;
   stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
 }
 
 .memory-graph-axis {

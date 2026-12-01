@@ -304,6 +304,7 @@ function installFakeDom() {
     zoom: () => {
       let z = () => {};
       z.scaleExtent = () => z;
+      z.extent = () => z;
       z.translateExtent = () => z;
       z.on = () => z;
       return z;

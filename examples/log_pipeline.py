@@ -61,7 +61,7 @@ class WindowMetrics:
     p99_ms: float
 
 
-def generate_access_logs(num_lines: int = 6_000) -> list[str]:
+def generate_access_logs(num_lines: int = 15_000) -> list[str]:
     """Generates a deterministic stream of structured HTTP access logs."""
     rng = random.Random(42)
     t0 = datetime.datetime(2026, 11, 30, 8, 0, tzinfo=datetime.timezone.utc)
