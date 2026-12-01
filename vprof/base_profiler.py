@@ -207,8 +207,9 @@ class BaseProfiler:
         self.profile = self.profile_function
         self._run_object, self._run_args, self._run_kwargs = run_object
         filename = inspect.getsourcefile(self._run_object)
-        self._object_name = (
-            f'{self._run_object.__name__} @ {filename} (function)')
+        func_name = getattr(
+            self._run_object, '__name__', repr(self._run_object))
+        self._object_name = f'{func_name} @ {filename} (function)'
 
     def _replace_sysargs(self) -> None:
         """Replaces sys.argv with proper args to pass to script."""

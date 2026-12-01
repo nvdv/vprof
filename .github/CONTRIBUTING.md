@@ -22,5 +22,5 @@ Guidelines (not strict rules) for contributing to `vprof`. PRs updating this fil
 
 ## Styleguides
 
-* Python: PEP 8 (`ruff` and `mypy` configured in `pyproject.toml`).
+* Python: PEP 8 (`ruff` and `ty` configured in `pyproject.toml`).
 * JavaScript: `eslint.config.js` and `jsconfig.json`.

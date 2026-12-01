@@ -61,7 +61,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run Python type checker
-        run: uv run mypy vprof examples/log_pipeline.py
+        run: uv run ty check vprof examples/log_pipeline.py
 
   lint-javascript:
     runs-on: ubuntu-latest

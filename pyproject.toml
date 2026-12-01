@@ -36,8 +36,8 @@ vprof = "vprof.__main__:main"
 
 [dependency-groups]
 dev = [
-    "mypy>=1.10.0",
     "ruff>=0.11.0",
+    "ty>=1.0.0",
     "types-psutil>=5.9.0",
 ]
 
@@ -68,10 +68,5 @@ ignore = ["PLR2004"]
 force-single-line = true
 order-by-type = false
 
-[tool.mypy]
-check_untyped_defs = true
-disallow_incomplete_defs = true
-disallow_untyped_defs = true
-exclude = ["^vprof/tests/"]
-warn_redundant_casts = true
-warn_unused_ignores = true
+[tool.ty.src]
+exclude = ["vprof/tests/"]
