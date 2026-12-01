@@ -36,6 +36,20 @@ class CodeHeatmap {
       .exponent(0.6)
       .domain([this.MIN_RUN_TIME, this.MAX_RUN_TIME])
       .range([this.MIN_RUN_COLOR, this.MAX_RUN_COLOR]);
+
+    let maxLineTime = 0;
+    for (let i = 0; i < data.heatmaps.length; i++) {
+      let times = Object.values(data.heatmaps[i].heatmap);
+      for (let j = 0; j < times.length; j++) {
+        if (times[j] > maxLineTime) {
+          maxLineTime = times[j];
+        }
+      }
+    }
+    this.lineHeatmapScale_ = d3.scalePow()
+      .exponent(0.6)
+      .domain([this.MIN_RUN_TIME, maxLineTime || this.MAX_RUN_TIME])
+      .range([this.MIN_RUN_COLOR, this.MAX_RUN_COLOR]);
   }
 
   /** Renders code heatmap. */
@@ -124,7 +138,8 @@ class CodeHeatmap {
    * @param {Object} event - Mouse event.
    */
   showModuleTooltip_(tooltip, moduleTime, totalTime, event) {
-    let percentage = Math.round(10000 * moduleTime / totalTime) / 100;
+    let percentage = totalTime ?
+      Math.round(10000 * moduleTime / totalTime) / 100 : 0;
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Time spent: </b>'+ moduleTime + ' s</p>' +
             '<p><b>Total running time: </b>' + totalTime + ' s</p>' +
@@ -158,7 +173,8 @@ class CodeHeatmap {
     }
     let lineRuntime = sources[fileIndex].timeMap[lineIndex];
     let lineRuncount = sources[fileIndex].countMap[lineIndex];
-    let percentage = Math.round(10000 * lineRuntime / totalTime) / 100;
+    let percentage = totalTime ?
+      Math.round(10000 * lineRuntime / totalTime) / 100 : 0;
     d3.select(element).attr('class', 'heatmap-src-line-highlight');
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Time spent: </b>' +
@@ -218,7 +234,8 @@ class CodeHeatmap {
   formatSrcLine_(lineNumber, codeLine, lineRuntime) {
     let highlightedLine = hljs.highlight(
       codeLine, {language: 'python'}).value;
-    let backgroundColor = lineRuntime ? this.heatmapScale_(lineRuntime) : '';
+    let backgroundColor = lineRuntime ?
+      this.lineHeatmapScale_(lineRuntime) : '';
     return (
       "<div class='heatmap-src-line-normal' style='background-color: " +
           backgroundColor + "'>" +

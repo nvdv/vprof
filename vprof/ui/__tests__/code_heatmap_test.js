@@ -59,4 +59,23 @@ describe('Code heatmap test suite', () => {
     let coldLine = calculator.formatSrcLine_(11, 'pass', 0);
     assert.ok(coldLine.includes("background-color: '"));
   });
+
+  it('Scales line colors against max single-line runtime', () => {
+    let data = {
+      objectName: 'test.py',
+      runTime: 10.0,
+      heatmaps: [{
+        name: 'test.py',
+        runTime: 10.0,
+        srcCode: [],
+        heatmap: {1: 0.1, 2: 2.0},
+        executionCount: {1: 1, 2: 1},
+      }],
+    };
+    let calculator = new codeHeatmapModule.CodeHeatmap({}, data);
+    assert.deepStrictEqual(
+      calculator.lineHeatmapScale_.domain(), [calculator.MIN_RUN_TIME, 2.0]);
+    assert.deepStrictEqual(
+      calculator.heatmapScale_.domain(), [calculator.MIN_RUN_TIME, 10.0]);
+  });
 });
