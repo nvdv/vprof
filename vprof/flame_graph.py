@@ -1,4 +1,6 @@
 """Flame graph module."""
+from __future__ import annotations
+
 import inspect
 import runpy
 import signal
@@ -27,7 +29,7 @@ class _StatProfiler:
         self.base_frame: FrameType | None = base_frame
         self.run_time: float = 0.0
 
-    def __enter__(self) -> '_StatProfiler':
+    def __enter__(self) -> _StatProfiler:
         """Enables statistical profiler."""
         signal.signal(signal.SIGPROF, self.sample)
         signal.setitimer(signal.ITIMER_PROF, _SAMPLE_INTERVAL)

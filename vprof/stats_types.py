@@ -1,4 +1,6 @@
 """TypedDict contracts for profiler JSON payloads."""
+from __future__ import annotations
+
 import enum
 from collections.abc import Sequence
 from typing import Any
@@ -19,7 +21,7 @@ class FlameGraphNode(TypedDict):
     """Recursive call tree node produced by FlameGraphProfiler."""
 
     stack: tuple[str, str, int]
-    children: list['FlameGraphNode']
+    children: list[FlameGraphNode]
     sampleCount: int
     samplePercentage: float
     colorHash: int

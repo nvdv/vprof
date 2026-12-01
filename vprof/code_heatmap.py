@@ -1,4 +1,6 @@
 """Code heatmap module."""
+from __future__ import annotations
+
 import inspect
 import os
 import runpy
@@ -7,6 +9,7 @@ import time
 from collections import defaultdict
 from collections import deque
 from collections.abc import Iterator
+from types import CodeType
 from types import FrameType
 from typing import Any
 
@@ -35,22 +38,67 @@ class _CodeHeatmapCalculator:
         self.prev_timestamp: float | None = None
         self.prev_path: str | None = None
         self.lines: deque[list[Any]] = deque()
+        self._current_module_path = os.path.abspath(__file__)
+        self._ignored_paths: dict[str, bool] = {}
+        self._tool_id: int | None = None
+        self._disable: Any = None
         self._execution_count: dict[str, dict[int, int]] = defaultdict(
             lambda: defaultdict(int))
         self._heatmap: dict[str, dict[int, float]] = defaultdict(
             lambda: defaultdict(float))
 
-    def __enter__(self) -> '_CodeHeatmapCalculator':
+    def _is_ignored_path(self, module_path: str) -> bool:
+        ignored = self._ignored_paths.get(module_path)
+        if ignored is None:
+            ignored = (
+                check_standard_dir(module_path) or
+                os.path.abspath(module_path) == self._current_module_path
+            )
+            self._ignored_paths[module_path] = ignored
+        return ignored
+
+    def __enter__(self) -> _CodeHeatmapCalculator:
         """Enables heatmap calculator."""
-        sys.settrace(self.record_line)
+        if sys.version_info >= (3, 12):
+            tool_id = sys.monitoring.PROFILER_ID
+            sys.monitoring.use_tool_id(tool_id, 'vprof_heatmap')
+            sys.monitoring.register_callback(
+                tool_id, sys.monitoring.events.LINE, self._monitor_line)
+            sys.monitoring.set_events(tool_id, sys.monitoring.events.LINE)
+            self._disable = sys.monitoring.DISABLE
+            self._tool_id = tool_id
+        else:
+            # Fallback to sys.settrace is required for Python 3.10-3.11.
+            sys.settrace(self.record_line)
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tbf: Any) -> None:
         """Disables heatmap calculator."""
-        sys.settrace(self.original_trace_function)
+        if sys.version_info >= (3, 12) and self._tool_id is not None:
+            sys.monitoring.set_events(self._tool_id, 0)
+            sys.monitoring.register_callback(
+                self._tool_id, sys.monitoring.events.LINE, None)
+            sys.monitoring.free_tool_id(self._tool_id)
+            self._tool_id = None
+        else:
+            sys.settrace(self.original_trace_function)
         if self.prev_timestamp:
             runtime = time.perf_counter() - self.prev_timestamp
             self.lines.append([self.prev_path, self.prev_lineno, runtime])
+
+    def _monitor_line(self, code: CodeType, line_number: int) -> Any:
+        """Records line execution time via sys.monitoring (Python 3.12+)."""
+        filename = code.co_filename
+        if self._is_ignored_path(filename):
+            return self._disable
+        now = time.perf_counter()
+        if self.prev_timestamp:
+            self.lines.append(
+                [self.prev_path, self.prev_lineno, now - self.prev_timestamp])
+        self.prev_lineno = line_number
+        self.prev_path = filename
+        self.prev_timestamp = now
+        return None
 
     def record_line(self, frame: FrameType, event: str, _arg: Any) -> Any:
         """Records line execution time."""

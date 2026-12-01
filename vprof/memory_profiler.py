@@ -1,4 +1,6 @@
 """Memory profiler module."""
+from __future__ import annotations
+
 import gc
 import inspect
 import operator
@@ -9,6 +11,7 @@ import time
 from collections import Counter
 from collections import deque
 from collections.abc import Iterable
+from types import CodeType
 from types import FrameType
 from typing import Any
 
@@ -95,15 +98,43 @@ class _CodeEventsTracker:
         self._resulting_events: list[list[Any]] = []
         self.mem_overhead: int = 0
         self.target_modules = target_modules
+        self._tool_id: int | None = None
+        self._disable: Any = None
 
-    def __enter__(self) -> '_CodeEventsTracker':
+    def __enter__(self) -> _CodeEventsTracker:
         """Enables events tracker."""
-        sys.settrace(self._trace_memory_usage)
+        if sys.version_info >= (3, 12):
+            tool_id = sys.monitoring.PROFILER_ID
+            sys.monitoring.use_tool_id(tool_id, 'vprof_memory')
+            sys.monitoring.register_callback(
+                tool_id, sys.monitoring.events.LINE, self._monitor_line)
+            sys.monitoring.set_events(tool_id, sys.monitoring.events.LINE)
+            self._disable = sys.monitoring.DISABLE
+            self._tool_id = tool_id
+        else:
+            # Fallback to sys.settrace is required for Python 3.10-3.11.
+            sys.settrace(self._trace_memory_usage)
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tbf: Any) -> None:
         """Disables events tracker."""
-        sys.settrace(self._original_trace_function)
+        if sys.version_info >= (3, 12) and self._tool_id is not None:
+            sys.monitoring.set_events(self._tool_id, 0)
+            sys.monitoring.register_callback(
+                self._tool_id, sys.monitoring.events.LINE, None)
+            sys.monitoring.free_tool_id(self._tool_id)
+            self._tool_id = None
+        else:
+            sys.settrace(self._original_trace_function)
+
+    def _monitor_line(self, code: CodeType, line_number: int) -> Any:
+        """Records RSS on each target line via sys.monitoring (3.12+)."""
+        if code.co_filename not in self.target_modules:
+            return self._disable
+        self._events_list.append(
+            (line_number, self._process.memory_info().rss,
+             base_profiler.get_code_name(code), code.co_filename))
+        return None
 
     def _trace_memory_usage(
             self, frame: FrameType, event: str, _arg: Any
