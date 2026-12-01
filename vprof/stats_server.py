@@ -50,7 +50,7 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         """Logs HTTP server messages only when debug_mode is enabled."""
         if self._debug_mode:
-            super().log_message(*args)
+            super().log_message(format, *args)
 
     @staticmethod
     def _handle_root() -> tuple[bytes, str]:

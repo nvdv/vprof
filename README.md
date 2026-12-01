@@ -83,7 +83,7 @@ uv run python -m vprof.tests unit && npm test && uv run python -m vprof.tests e2
 ### Lint & Typecheck
 
 ```sh
-uv run ruff check vprof examples/log_pipeline.py && uv run mypy vprof examples/log_pipeline.py && npm run lint && npm run typecheck
+uv run ruff check vprof examples/log_pipeline.py && uv run ty check vprof examples/log_pipeline.py && npm run lint && npm run typecheck
 ```
 
 ## Contributing
