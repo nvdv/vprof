@@ -128,14 +128,23 @@ class MemoryChart {
       .style('pointer-events', 'all');
 
     let graphGroup = canvas.append('g')
-      .attr('clip-path', 'url(#memory-graph-clip)')
-      .append('g');
-    graphGroup.append('path')
-      .attr('class', 'memory-graph')
-      .attr('d', this.memoryArea_(this.data_.codeEvents));
-    graphGroup.append('path')
-      .attr('class', 'memory-graph-line')
-      .attr('d', this.memoryLine_(this.data_.codeEvents));
+      .attr('clip-path', 'url(#memory-graph-clip)');
+    let areaPath = graphGroup.append('path')
+      .attr('class', 'memory-graph');
+    let linePath = graphGroup.append('path')
+      .attr('class', 'memory-graph-line');
+
+    let redrawPaths = (xScale) => {
+      let domain = xScale.domain();
+      let d0 = domain[0] || 0;
+      let d1 = domain[1] || 0;
+      let pts = MemoryChart.downsampleEvents_(
+        this.data_.codeEvents, Math.floor(d0) - 2, Math.ceil(d1),
+        Math.max(200, Math.floor(this.GRAPH_WIDTH)));
+      areaPath.attr('d', this.memoryArea_.x((d) => xScale(d[0]))(pts));
+      linePath.attr('d', this.memoryLine_.x((d) => xScale(d[0]))(pts));
+    };
+    redrawPaths(this.xScale_);
 
     let focus = canvas.append('circle')
       .style('display', 'none')
@@ -174,9 +183,9 @@ class MemoryChart {
       .translateExtent(this.ZOOM_TRANSLATE_EXTENT)
       .on('zoom', (event) => {
         let t = event.transform;
-        xGroup.call(this.xAxis_.scale(t.rescaleX(this.xScale_)));
-        graphGroup.attr(
-          'transform', 'translate(' + t.x + ' 0) ' + 'scale(' + t.k + ' 1)');
+        let zx = t.rescaleX(this.xScale_);
+        xGroup.call(this.xAxis_.scale(zx));
+        redrawPaths(zx);
       });
 
     canvas.call(zoom)
@@ -369,6 +378,56 @@ class MemoryChart {
       .text((d) => d[0]);
     countRows.append('td')
       .text((d) => d[1]);
+  }
+
+  /**
+   * Min/max bucket downsampling over [startIdx, endIdx] for fast SVG rendering.
+   * Preserves every local peak and valley; returns exact slice when zoomed in.
+   * @static
+   * @param {MemoryEvent[]} events - Full codeEvents array.
+   * @param {number} startIdx - Inclusive start index.
+   * @param {number} endIdx - Inclusive end index.
+   * @param {number} maxBuckets - Number of horizontal buckets (~GRAPH_WIDTH).
+   * @returns {MemoryEvent[]}
+   */
+  static downsampleEvents_(events, startIdx, endIdx, maxBuckets) {
+    if (!events.length) {
+      return [];
+    }
+    let lo = Math.max(0, startIdx);
+    let hi = Math.min(events.length - 1, endIdx);
+    let count = hi - lo + 1;
+    if (count <= 0) {
+      return [];
+    }
+    if (count <= maxBuckets * 2) {
+      return events.slice(lo, hi + 1);
+    }
+    let sampled = [];
+    let step = count / maxBuckets;
+    for (let b = 0; b < maxBuckets; b++) {
+      let bStart = lo + Math.floor(b * step);
+      let bEnd = Math.min(hi, lo + Math.floor((b + 1) * step) - 1);
+      let minIdx = bStart;
+      let maxIdx = bStart;
+      for (let i = bStart + 1; i <= bEnd; i++) {
+        if (events[i][2] < events[minIdx][2]) {
+          minIdx = i;
+        }
+        if (events[i][2] > events[maxIdx][2]) {
+          maxIdx = i;
+        }
+      }
+      if (minIdx <= maxIdx) {
+        sampled.push(events[minIdx]);
+        if (maxIdx !== minIdx) {
+          sampled.push(events[maxIdx]);
+        }
+      } else {
+        sampled.push(events[maxIdx], events[minIdx]);
+      }
+    }
+    return sampled;
   }
 }
 
