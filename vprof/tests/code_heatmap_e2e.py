@@ -51,7 +51,7 @@ class CodeHeatmapModuleEndToEndTest(unittest.TestCase):
                 f'http://{_HOST}:{self.server.server_port}/profile') as resp:
             response_data = gzip.decompress(resp.read())
         stats = json.loads(response_data.decode('utf-8'))
-        self.assertEqual(stats['objectName'], _MODULE_FILENAME)
+        self.assertEqual(stats['objectName'], f'{_MODULE_FILENAME} (module)')
         self.assertTrue(stats['runTime'] > 0)
         heatmaps = stats['heatmaps']
         self.assertEqual(len(heatmaps), 1)
@@ -83,7 +83,7 @@ class CodeHeatmapPackageEndToEndTest(unittest.TestCase):
                 f'http://{_HOST}:{self.server.server_port}/profile') as resp:
             response_data = gzip.decompress(resp.read())
         stats = json.loads(response_data.decode('utf-8'))
-        self.assertEqual(stats['objectName'], _PACKAGE_PATH)
+        self.assertEqual(stats['objectName'], f'{_PACKAGE_PATH} (package)')
         self.assertTrue(stats['runTime'] > 0)
         heatmap_files = {heatmap['name'] for heatmap in stats['heatmaps']}
         self.assertTrue(os.path.abspath(

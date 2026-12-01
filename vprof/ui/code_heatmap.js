@@ -24,8 +24,8 @@ class CodeHeatmap {
   constructor(parent, data) {
     this.MIN_RUN_TIME = 0.000001;
     this.MAX_RUN_TIME = data.runTime;
-    this.MIN_RUN_COLOR = '#f1f0d2';
-    this.MAX_RUN_COLOR = '#9db54a';
+    this.MIN_RUN_COLOR = '#f5f2dc';
+    this.MAX_RUN_COLOR = '#8da32a';
     this.HELP_MESSAGE = (
       '<p>&#8226; Hover over line to see execution time and ' +
       'line execution count.</p>');
@@ -33,7 +33,7 @@ class CodeHeatmap {
     this.data_ = data;
     this.parent_ = parent;
     this.heatmapScale_ = d3.scalePow()
-      .exponent(0.6)
+      .exponent(0.45)
       .domain([this.MIN_RUN_TIME, this.MAX_RUN_TIME])
       .range([this.MIN_RUN_COLOR, this.MAX_RUN_COLOR]);
 
@@ -47,7 +47,7 @@ class CodeHeatmap {
       }
     }
     this.lineHeatmapScale_ = d3.scalePow()
-      .exponent(0.6)
+      .exponent(0.45)
       .domain([this.MIN_RUN_TIME, maxLineTime || this.MAX_RUN_TIME])
       .range([this.MIN_RUN_COLOR, this.MAX_RUN_COLOR]);
   }
@@ -128,6 +128,8 @@ class CodeHeatmap {
               });
           });
       });
+
+    this.renderLegend_(pageContainer);
   }
 
   /**
@@ -242,6 +244,27 @@ class CodeHeatmap {
       "<div class='heatmap-src-line-number'>" + lineNumber + "</div>" +
       "<div class='heatmap-src-line-code'>" + highlightedLine + "</div>" +
       "</div>");
+  }
+
+  /**
+   * Renders code heatmap metadata legend.
+   * @param {any} parent - Parent layout container.
+   */
+  renderLegend_(parent) {
+    let html =
+      '<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
+      '<p><b>Run time:</b> ' +
+      Number(this.data_.runTime).toFixed(4) + ' s</p>' +
+      '<p><b>Modules:</b> ' + this.data_.heatmaps.length + '</p>';
+    if (this.data_.timestamp) {
+      html += '<p><b>Timestamp:</b> ' +
+        common.formatTimestamp(this.data_.timestamp) + '</p>';
+    }
+    parent.append('div')
+      .attr('class', 'heatmap-legend')
+      .append('div')
+      .attr('class', 'content-legend')
+      .html(html);
   }
 
   /** Renders code heatmap help. */

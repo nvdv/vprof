@@ -24,7 +24,8 @@ class LogPipelineExampleEndToEndTest(unittest.TestCase):
         self.assertGreater(stats['m']['totalEvents'], 0)
         self.assertGreater(len(stats['m']['codeEvents']), 0)
 
-        self.assertEqual(stats['h']['objectName'], _LOG_PIPELINE_PATH)
+        self.assertEqual(
+            stats['h']['objectName'], f'{_LOG_PIPELINE_PATH} (module)')
         self.assertGreater(stats['h']['runTime'], 0)
         self.assertEqual(len(stats['h']['heatmaps']), 1)
         heatmap = stats['h']['heatmaps'][0]

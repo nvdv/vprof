@@ -67,6 +67,14 @@
 }
 
 .profiler-legend {
+  flex: 1;
   margin-left: 12px;
   margin-top: 0;
+  min-width: 0;
+}
+
+.profiler-legend .content-legend {
+  box-sizing: border-box;
+  max-width: 100%;
+  position: static;
 }

@@ -217,9 +217,10 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
 
         run_time = sum(heatmap['runTime'] for heatmap in heatmaps)
         return {
-            'objectName': self._run_object,
+            'objectName': self._object_name,
             'runTime': run_time,
-            'heatmaps': heatmaps
+            'heatmaps': heatmaps,
+            'timestamp': int(time.time()),
         }
 
     def profile_package(self) -> stats_types.CodeHeatmapStats:
@@ -265,9 +266,10 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
 
         run_time = sum(heatmap['runTime'] for heatmap in heatmaps)
         return {
-            'objectName': self._run_object,
+            'objectName': self._object_name,
             'runTime': run_time,
-            'heatmaps': heatmaps
+            'heatmaps': heatmaps,
+            'timestamp': int(time.time()),
         }
 
     def profile_module(self) -> stats_types.CodeHeatmapStats:

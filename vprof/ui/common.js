@@ -29,10 +29,11 @@ function shortenString(s, maxLength, front) {
  */
 function formatTimestamp(timestamp) {
   let lt = new Date(timestamp * 1000);
+  let pad = (n) => String(n).padStart(2, '0');
   return (
-    lt.getMonth() + 1 + "/" + lt.getDate() + "/" + lt.getFullYear() + " " +
-    lt.getHours() + ":" + lt.getMinutes() + ":" +
-    lt.getSeconds());
+    pad(lt.getHours()) + ':' + pad(lt.getMinutes()) + ':' +
+    pad(lt.getSeconds()) + ' ' +
+    (lt.getMonth() + 1) + '/' + lt.getDate() + '/' + lt.getFullYear());
 }
 
 /**
