@@ -112,12 +112,21 @@ class _CodeHeatmapCalculator:
         curr_frame = inspect.currentframe()
         src_file = inspect.getsourcefile(curr_frame) if curr_frame else None
         current_module_path = os.path.abspath(src_file or __file__)
+        path_cache: dict[str, tuple[str, bool]] = {}
         for module_path, lineno, runtime in self.lines:
-            module_abspath = os.path.abspath(module_path)
+            cached = path_cache.get(module_path)
+            if cached is None:
+                module_abspath = os.path.abspath(module_path)
+                is_ignored = (
+                    check_standard_dir(module_path) or
+                    module_abspath == current_module_path
+                )
+                cached = (module_abspath, is_ignored)
+                path_cache[module_path] = cached
+            module_abspath, is_ignored = cached
             if not prev_line:
                 prev_line = [module_abspath, lineno, runtime]
-            elif (not check_standard_dir(module_path) and
-                    module_abspath != current_module_path):
+            elif not is_ignored:
                 yield prev_line
                 prev_line = [module_abspath, lineno, runtime]
             else:

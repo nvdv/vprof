@@ -79,7 +79,5 @@ class CodeEventsTrackerUnittest(unittest.TestCase):
 
         self.assertListEqual(
             self._tracker.code_events,
-            [[1, 1, 1.0, name1, fname1],
-             [2, 1, 2.0, name1, fname1],
-             [3, 1, 3.0, name1, fname1],
-             [4, 2, 1.0, name2, fname2]])
+            [[1, 1, 3.0, name1, fname1],
+             [2, 2, 1.0, name2, fname2]])

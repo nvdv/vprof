@@ -108,7 +108,9 @@ class _CodeEventsTracker:
             self, frame: FrameType, event: str, _arg: Any
     ) -> Any:
         """Checks memory usage when 'line' event occurs."""
-        if event == 'line' and frame.f_code.co_filename in self.target_modules:
+        if frame.f_code.co_filename not in self.target_modules:
+            return None
+        if event == 'line':
             self._events_list.append(
                 (frame.f_lineno, self._process.memory_info().rss,
                  frame.f_code.co_name, frame.f_code.co_filename))
@@ -119,17 +121,18 @@ class _CodeEventsTracker:
         """Returns processed memory usage."""
         if self._resulting_events:
             return self._resulting_events
-        for i, (lineno, mem, func, fname) in enumerate(self._events_list):
+        for lineno, mem, func, fname in self._events_list:
             mem_in_mb = float(mem - self.mem_overhead) / _BYTES_IN_MB
             if (self._resulting_events and
-                    self._resulting_events[-1][0] == lineno and
-                    self._resulting_events[-1][2] == func and
-                    self._resulting_events[-1][3] == fname and
-                    self._resulting_events[-1][1] < mem_in_mb):
-                self._resulting_events[-1][1] = mem_in_mb
+                    self._resulting_events[-1][1] == lineno and
+                    self._resulting_events[-1][3] == func and
+                    self._resulting_events[-1][4] == fname):
+                self._resulting_events[-1][2] = max(
+                    self._resulting_events[-1][2], mem_in_mb)
             else:
                 self._resulting_events.append(
-                    [i + 1, lineno, mem_in_mb, func, fname])
+                    [len(self._resulting_events) + 1, lineno, mem_in_mb,
+                     func, fname])
         return self._resulting_events
 
     @property

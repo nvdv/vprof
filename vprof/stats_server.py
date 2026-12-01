@@ -15,11 +15,13 @@ from typing import Any
 
 _STATIC_DIR = 'ui'
 _PROFILE_HTML = f'{_STATIC_DIR}/profile.html'
+_GZIP_COMPRESS_LEVEL = 1
 
 
 class StatsServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     """Declares multithreaded HTTP server."""
     allow_reuse_address = True
+    _cached_profile_bytes: bytes | None = None
 
     @property
     def server_port(self) -> int:
@@ -79,12 +81,22 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         """Handles HTTP GET requests."""
-        handler = self.uri_map.get(self.path) or self._handle_other
-        content, content_type = handler()
-        if content is None:
-            self.send_error(404, 'File not found')
-            return
-        compressed_content = gzip.compress(content)
+        srv = getattr(self, 'server', None)
+        if (self.path == '/profile' and
+                isinstance(srv, StatsServer) and
+                srv._cached_profile_bytes is not None):
+            compressed_content = srv._cached_profile_bytes
+            content_type: str | None = 'application/json'
+        else:
+            handler = self.uri_map.get(self.path) or self._handle_other
+            content, content_type = handler()
+            if content is None:
+                self.send_error(404, 'File not found')
+                return
+            compressed_content = gzip.compress(
+                content, compresslevel=_GZIP_COMPRESS_LEVEL)
+            if self.path == '/profile' and isinstance(srv, StatsServer):
+                srv._cached_profile_bytes = compressed_content
         self._send_response(
             200, headers=(('Content-type', f'{content_type}; charset=utf-8'),
                           ('Content-Encoding', 'gzip'),
@@ -99,6 +111,9 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
         post_data = self.rfile.read(int(self.headers['Content-Length']))
         json_data = gzip.decompress(post_data)
         self._profile_json.update(json.loads(json_data.decode('utf-8')))
+        srv = getattr(self, 'server', None)
+        if isinstance(srv, StatsServer):
+            srv._cached_profile_bytes = None
         self._send_response(
             200, headers=(('Content-type', 'application/json; charset=utf-8'),
                           ('Content-Length', '0')))
