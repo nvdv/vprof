@@ -6,21 +6,28 @@ const flameGraphModule = require('../flame_graph.js');
 
 describe('CPU flame graph test suite', () => {
   it('Check getNodeName', () => {
-    let node = {'stack': ['foo', 'bar', 10]};
+    let node = {'stack': ['foo', '/path/to/bar.py', 10]};
     assert.strictEqual(
-      flameGraphModule.FlameGraph.getNodeName_(node), 'foo:10 (bar)');
+      flameGraphModule.FlameGraph.getNodeName_(node), 'foo (bar.py:10)');
   });
 
   it('Check getTruncatedNodeName', () => {
-    let node = {'stack': ['foo', 'bar.py', 10]};
+    let node = {'stack': ['parse_log_line', '/abs/path/log_pipeline.py', 10]};
 
     assert.strictEqual(
-      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 1), '');
+      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 30), '');
     assert.strictEqual(
-      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 50), 'foo:...');
+      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 70),
+      'parse_l\u2026');
     assert.strictEqual(
-      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 500),
-      'foo:10 (bar.py)');
+      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 120),
+      'parse_log_line');
+    assert.strictEqual(
+      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 250),
+      'parse_log_line (log_pipeline.py)');
+    assert.strictEqual(
+      flameGraphModule.FlameGraph.getTruncatedNodeName_(node, 400),
+      'parse_log_line (log_pipeline.py:10)');
   });
 
   it('Check getLeafWithMaxY0', () => {

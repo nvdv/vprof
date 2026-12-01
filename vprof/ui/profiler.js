@@ -74,7 +74,7 @@ class Profiler {
 
     records.append('td')
       .attr('class', 'profiler-record-filename')
-      .html((d) => common.shortenString(d[0], 70, false));
+      .html((d) => common.shortenString(d[0], 70, true));
 
     records.append('td')
       .attr('class', 'profiler-record-lineno')

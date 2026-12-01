@@ -14,14 +14,13 @@ const d3 = require('d3');
  */
 class MemoryChart {
   constructor(parent, data) {
-    this.MARGIN_LEFT = 27;
-    this.MARGIN_RIGHT = 5;
+    this.MARGIN_LEFT = 38;
+    this.MARGIN_RIGHT = 12;
     this.MARGIN_TOP = 12;
     this.MARGIN_BOTTOM = 28;
     this.HEIGHT_PAD = 12;
-    this.WIDTH_PAD = 25;
-    this.MIN_RANGE_C = 0.8;
-    this.MAX_RANGE_C = 1.2;
+    this.WIDTH_PAD = 12;
+    this.Y_PADDING_RATIO = 0.08;
     this.MOUSE_X_OFFSET = 10;
     this.TICKS_NUMBER = 10;
     this.FOCUS_RADIUS = 5;
@@ -48,13 +47,10 @@ class MemoryChart {
     this.HEIGHT = this.memoryUsageGraph_.node().scrollHeight - this.HEIGHT_PAD;
     this.WIDTH = this.memoryUsageGraph_.node().scrollWidth - this.WIDTH_PAD;
     this.GRAPH_HEIGHT = this.HEIGHT - (this.MARGIN_TOP + this.MARGIN_BOTTOM);
-    this.GRAPH_WIDTH = this.TABLE_WIDTH + this.WIDTH - (
-      this.MARGIN_LEFT + this.MARGIN_RIGHT);
-    this.AXIS_TEXT_X = this.GRAPH_WIDTH - this.TABLE_WIDTH;
+    this.GRAPH_WIDTH = this.WIDTH - (this.MARGIN_LEFT + this.MARGIN_RIGHT);
+    this.AXIS_TEXT_X = this.GRAPH_WIDTH;
     this.AXIS_TEXT_Y = 12;
     this.AXIS_TEXT_Y_OFFSET = 30;
-    this.LEGEND_X = this.GRAPH_WIDTH - 450;
-    this.LEGEND_Y = 100;
     this.ZOOM_SCALE_EXTENT = [1, 100];
     this.ZOOM_TRANSLATE_EXTENT = [[0, 0], [this.WIDTH, this.HEIGHT]];
 
@@ -78,17 +74,25 @@ class MemoryChart {
     }
 
     this.yRange_ = d3.extent(this.data_.codeEvents, (d) => d[2]);
+    let yMin = this.yRange_[0] || 0;
+    let yMax = this.yRange_[1] || 0;
+    let ySpan = yMax - yMin;
+    let yPad = ySpan > 0 ?
+      ySpan * this.Y_PADDING_RATIO : Math.max(yMax * 0.1, 1);
     this.yScale_ = d3.scaleLinear()
-      .domain([
-        this.MIN_RANGE_C * this.yRange_[0], this.MAX_RANGE_C * this.yRange_[1]])
-      .range([this.GRAPH_HEIGHT, 0]);
+      .domain([Math.max(0, yMin - yPad), yMax + yPad])
+      .range([this.GRAPH_HEIGHT, 0])
+      .nice();
     this.yAxis_ = d3.axisLeft()
       .scale(this.yScale_);
 
-    this.memoryGraph_ = d3.area()
+    this.memoryArea_ = d3.area()
       .x((d) => this.xScale_(d[0]))
       .y0(this.GRAPH_HEIGHT)
       .y1((d) => this.yScale_(d[2]));
+    this.memoryLine_ = d3.line()
+      .x((d) => this.xScale_(d[0]))
+      .y((d) => this.yScale_(d[2]));
   }
 
   /** Renders memory chart. */
@@ -107,9 +111,13 @@ class MemoryChart {
     this.renderLegend_();
     this.renderHelp_();
 
-    let path = canvas.append('path')
+    let graphGroup = canvas.append('g');
+    graphGroup.append('path')
       .attr('class', 'memory-graph')
-      .attr('d', this.memoryGraph_(this.data_.codeEvents));
+      .attr('d', this.memoryArea_(this.data_.codeEvents));
+    graphGroup.append('path')
+      .attr('class', 'memory-graph-line')
+      .attr('d', this.memoryLine_(this.data_.codeEvents));
 
     let focus = canvas.append('circle')
       .style('display', 'none')
@@ -148,7 +156,7 @@ class MemoryChart {
       .on('zoom', (event) => {
         let t = event.transform;
         xGroup.call(this.xAxis_.scale(t.rescaleX(this.xScale_)));
-        path.attr(
+        graphGroup.attr(
           'transform', 'translate(' + t.x + ' 0) ' + 'scale(' + t.k + ' 1)');
       });
 
@@ -164,13 +172,20 @@ class MemoryChart {
   /** Renders memory chart legend. */
   renderLegend_() {
     let launchTime = common.formatTimestamp(this.data_.timestamp);
+    let events = this.data_.codeEvents;
+    let peakRss = this.yRange_[1] || 0;
+    let delta = events.length ?
+      events[events.length - 1][2] - events[0][2] : 0;
+    let deltaStr = (delta >= 0 ? '+' : '') + delta.toFixed(2) + ' MB';
     this.parent_.append('div')
       .attr('class', 'content-legend')
       .html('<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
+            '<p><b>Peak RSS:</b> ' + peakRss.toFixed(2) + ' MB</p>' +
+            '<p><b>Memory delta:</b> ' + deltaStr + '</p>' +
             '<p><b>Total lines executed:</b> ' + this.data_.totalEvents +
-            '</p>' + '<p><b>Timestamp:</b> ' + launchTime +'</p>')
-      .style('left', this.LEGEND_X)
-      .style('top', this.LEGEND_Y);
+            '</p>' + '<p><b>Timestamp:</b> ' + launchTime + '</p>')
+      .style('right', '12px')
+      .style('top', '38px');
   }
 
   /**

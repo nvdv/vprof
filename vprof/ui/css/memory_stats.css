@@ -66,6 +66,11 @@
 .memory-graph {
   fill: #2aa198;
   fill-opacity: 0.22;
+  stroke: none;
+}
+
+.memory-graph-line {
+  fill: none;
   stroke: #2aa198;
   stroke-width: 1.5px;
 }

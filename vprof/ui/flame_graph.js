@@ -22,6 +22,7 @@ class FlameGraph {
     this.TEXT_OFFSET_Y= 14;
     this.TEXT_CUTOFF = 0.075 * this.WIDTH;
     this.MIN_TEXT_HEIGHT = 18;
+    this.ZOOM_DURATION_MS = 250;
     this.HELP_MESSAGE = (
       '<p>&#8226; Hover over node to see node call stats</p>' +
       '<p>&#8226; Click on node to zoom</p>' +
@@ -127,11 +128,7 @@ class FlameGraph {
     this.xScale_.domain([node.x0, node.x1]);
     this.yScale_.domain([node.y0, leaf.y0 + (leaf.y1 - leaf.y0)]);
     this.isZoomed_ = true;
-    allNodes.attr('x', (d) => this.xScale_(d.x0))
-      .attr('y', (d) => this.yScale_(d.y0))
-      .attr('width', (d) => this.xScale_(d.x1) - this.xScale_(d.x0))
-      .attr('height', (d) => this.yScale_(d.y1) - this.yScale_(d.y0));
-    this.redrawTitles_(titles);
+    this.redraw_(allNodes, titles);
   }
 
   /**
@@ -171,19 +168,57 @@ class FlameGraph {
     this.xScale_.domain([0, 1]);
     this.yScale_.domain([0, 1]);
     this.isZoomed_ = false;
-    allNodes.attr('x', (d) => this.xScale_(d.x0))
+    this.redraw_(allNodes, titles);
+  }
+
+  /**
+   * Redraws flame graph bars and titles with a smooth transition.
+   * @param {Object} allNodes - All flame graph nodes.
+   * @param {Object} titles - All flame graph node titles.
+   */
+  redraw_(allNodes, titles) {
+    let reducedMotion = (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let duration = reducedMotion ? 0 : this.ZOOM_DURATION_MS;
+    let useTransition = (
+      duration > 0 && typeof allNodes.transition === 'function');
+
+    let nodesTarget = allNodes;
+    let titlesTarget = titles;
+    if (useTransition) {
+      let t = d3.transition().duration(duration).ease(d3.easeCubicOut);
+      nodesTarget = allNodes.transition(t);
+      titlesTarget = titles.transition(t);
+    }
+
+    nodesTarget
+      .attr('x', (d) => this.xScale_(d.x0))
       .attr('y', (d) => this.yScale_(d.y0))
-      .attr('width', (d) => this.xScale_(d.x1 - d.x0))
-      .attr('height', (d) => this.yScale_(d.y1 - d.y0));
-    this.redrawTitles_(titles);
+      .attr('width', (d) => this.xScale_(d.x1) - this.xScale_(d.x0))
+      .attr('height', (d) => this.yScale_(d.y1) - this.yScale_(d.y0));
+
+    this.redrawTitles_(titles, titlesTarget);
   }
 
   /**
    * Redraws node titles based on current xScale and yScale states.
    * @param {Object} titles - All flame graph node titles.
+   * @param {Object} [titlesTarget] - Selection or transition for geometry.
    */
-  redrawTitles_(titles) {
-    titles.attr('x', (d) => this.xScale_(d.x0) + this.TEXT_OFFSET_X)
+  redrawTitles_(titles, titlesTarget = titles) {
+    titles
+      .text((d) => {
+        let nodeWidth = this.xScale_(d.x1) - this.xScale_(d.x0);
+        return FlameGraph.getTruncatedNodeName_(d.data, nodeWidth);
+      })
+      .attr('visibility', (d) => {
+        let nodeHeight = this.yScale_(d.y1) - this.yScale_(d.y0);
+        return (nodeHeight > this.MIN_TEXT_HEIGHT) ? 'visible' : 'hidden';
+      });
+    titlesTarget
+      .attr('x', (d) => this.xScale_(d.x0) + this.TEXT_OFFSET_X)
       .attr('y', (d) => this.yScale_(d.y0) + this.TEXT_OFFSET_Y)
       .attr('transform', (d) => {
         // Reverse text back.
@@ -192,14 +227,6 @@ class FlameGraph {
         let ry = this.yScale_(d.y0) + (
           this.yScale_(d.y1) - this.yScale_(d.y0)) / 2;
         return 'rotate(180, ' + rx + ', ' + ry + ')';
-      })
-      .text((d) => {
-        let nodeWidth = this.xScale_(d.x1) - this.xScale_(d.x0);
-        return FlameGraph.getTruncatedNodeName_(d.data, nodeWidth);
-      })
-      .attr('visibility', (d, i, n) => {
-        let nodeHeight = n[i].previousElementSibling.getAttribute('height');
-        return (nodeHeight > this.MIN_TEXT_HEIGHT) ? 'visible': 'hidden';
       });
   }
 
@@ -214,12 +241,13 @@ class FlameGraph {
     d3.select(element).attr('class', 'flame-graph-rect-highlight');
     let funcName = node.stack[0].replace(/</g, "&lt;").replace(/>/g, "&gt;");
     let filename = node.stack[1].replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    let percentage = Math.round(Number(node.samplePercentage) * 100) / 100;
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Function name:</b> ' + funcName + '</p>' +
             '<p><b>Line number:</b> ' + node.stack[2] +'</p>' +
             '<p><b>Filename:</b> ' + filename +'</p>' +
             '<p><b>Sample count:</b> ' + node.sampleCount + '</p>' +
-            '<p><b>Percentage:</b> ' + node.samplePercentage +'%</p>');
+            '<p><b>Percentage:</b> ' + percentage +'%</p>');
     common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
 
@@ -264,13 +292,14 @@ class FlameGraph {
   }
 
   /**
-   * Returns function info.
+   * Returns compact function info using filename basename.
    * @static
    * @param {Object} d - Object representing function call info.
    * @returns {string}
    */
   static getNodeName_(d) {
-    return d.stack[0] + ':' + d.stack[2] + ' (' + d.stack[1] + ')';
+    let base = d.stack[1].split(/[\\/]/).pop() || d.stack[1];
+    return d.stack[0] + ' (' + base + ':' + d.stack[2] + ')';
   }
 
   /**
@@ -281,10 +310,24 @@ class FlameGraph {
    * @returns {string}
    */
   static getTruncatedNodeName_(d, rectLength) {
-    let fullname = FlameGraph.getNodeName_(d);
-    let maxSymbols = rectLength / 7;
-    return maxSymbols <= 3 ? '' : common.shortenString(
-      fullname, maxSymbols, false);
+    let maxChars = Math.floor((rectLength - 10) / 7);
+    if (maxChars < 5) {
+      return '';
+    }
+    let funcName = d.stack[0];
+    let base = d.stack[1].split(/[\\/]/).pop() || d.stack[1];
+    let full = funcName + ' (' + base + ':' + d.stack[2] + ')';
+    if (full.length <= maxChars) {
+      return full;
+    }
+    let withFile = funcName + ' (' + base + ')';
+    if (withFile.length <= maxChars) {
+      return withFile;
+    }
+    if (funcName.length <= maxChars) {
+      return funcName;
+    }
+    return funcName.slice(0, maxChars - 1) + '\u2026';
   }
 }
 

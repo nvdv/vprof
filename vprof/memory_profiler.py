@@ -3,7 +3,6 @@ import gc
 import inspect
 import operator
 import os
-import re
 import runpy
 import sys
 import time
@@ -71,13 +70,15 @@ def _get_obj_count_difference(
 def _format_obj_count(objects: Counter[type]) -> list[tuple[str, int]]:
     """Formats object count."""
     result = []
-    regex = re.compile(r'<(?P<type>\w+) \'(?P<name>\S+)\'>')
     for obj_type, obj_count in objects.items():
         if obj_count != 0:
-            match = re.findall(regex, repr(obj_type))
-            if match:
-                type_kind, obj_name = match[0]
-                result.append((f"{type_kind} {obj_name}", obj_count))
+            module = obj_type.__module__
+            name = (
+                obj_type.__qualname__
+                if module == 'builtins'
+                else f'{module}.{obj_type.__qualname__}'
+            )
+            result.append((name, obj_count))
     return sorted(result, key=operator.itemgetter(1), reverse=True)
 
 
