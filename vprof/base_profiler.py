@@ -5,6 +5,7 @@ import inspect
 import multiprocessing
 import os
 import pkgutil
+import shlex
 import sys
 import sysconfig
 import zlib
@@ -235,7 +236,7 @@ class BaseProfiler:
         """Replaces sys.argv with proper args to pass to script."""
         sys.argv[:] = [self._run_object]
         if self._run_args:
-            sys.argv += self._run_args.split()
+            sys.argv += shlex.split(self._run_args)
 
     def profile_package(self) -> Any:
         """Profiles package specified by filesystem path.

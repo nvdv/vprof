@@ -115,6 +115,15 @@ class BaseProfileUnittest(unittest.TestCase):
                  '-s', 'foo', '-a', 'bar', '-e', 'baz']
             )
 
+        self.profiler._run_args = "--calendar 'TW Reminders' --tag \"a b\""
+        with mock.patch.object(sys, 'argv', []):
+            self.profiler._replace_sysargs()
+            self.assertEqual(
+                sys.argv,
+                [self.profiler._run_object,
+                 '--calendar', 'TW Reminders', '--tag', 'a b']
+            )
+
 
 def _child_add(a, b):
     return a + b
