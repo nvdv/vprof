@@ -375,6 +375,7 @@ class MemoryChart {
       .attr('class', 'memory-table-row');
 
     countRows.append('td')
+      .attr('title', (d) => d[0])
       .text((d) => d[0]);
     countRows.append('td')
       .text((d) => d[1]);

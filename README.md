@@ -6,7 +6,7 @@
 various Python program characteristics such as running time and memory usage.
 It supports Python 3.10+ and is distributed under the BSD 2-Clause license.
 
-![vprof-gif](https://i.imgur.com/ikBlfvQ.gif)
+![vprof](https://raw.githubusercontent.com/nvdv/vprof/main/docs/vprof.gif)
 
 ## Installation
 
