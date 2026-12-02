@@ -70,3 +70,9 @@ order-by-type = false
 
 [tool.ty.src]
 exclude = ["vprof/tests/"]
+
+[[tool.ty.overrides]]
+include = ["examples/**"]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"

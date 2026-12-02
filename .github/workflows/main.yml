@@ -27,9 +27,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           setup-node: 'true'
       - name: Build UI and Python package
-        run: |
-          npm run build
-          uv build
+        run: make build
       - name: Verify minified UI bundle is included in wheel
         run: |
           uv run python -c "import glob, zipfile; wheels = glob.glob('dist/*.whl'); assert wheels, 'No wheel built'; names = zipfile.ZipFile(wheels[0]).namelist(); assert 'vprof/ui/vprof_min.js' in names, f'Missing vprof_min.js in {wheels[0]}'"
@@ -48,7 +46,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run Python linter
-        run: uv run ruff check vprof examples/log_pipeline.py
+        run: make lint-py
 
   typecheck-python:
     runs-on: ubuntu-latest
@@ -61,7 +59,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run Python type checker
-        run: uv run ty check vprof examples/log_pipeline.py
+        run: make typecheck-py
 
   lint-javascript:
     runs-on: ubuntu-latest
@@ -71,7 +69,7 @@ jobs:
         with:
           setup-node: 'true'
       - name: Run JavaScript linter
-        run: npm run lint
+        run: make lint-js
 
   typecheck-javascript:
     runs-on: ubuntu-latest
@@ -81,7 +79,7 @@ jobs:
         with:
           setup-node: 'true'
       - name: Run JavaScript type checker
-        run: npm run typecheck
+        run: make typecheck-js
 
   unittest-python:
     runs-on: ubuntu-latest
@@ -94,7 +92,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run Python unit tests
-        run: uv run python -m vprof.tests unit
+        run: make test-py
 
   unittest-javascript:
     runs-on: ubuntu-latest
@@ -104,7 +102,7 @@ jobs:
         with:
           setup-node: 'true'
       - name: Run JavaScript unit tests
-        run: npm test
+        run: make test-js
 
   e2e-tests:
     runs-on: ${{ matrix.os }}
@@ -118,7 +116,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run E2E tests
-        run: uv run python -m vprof.tests e2e
+        run: uv run --with flask python -m vprof.tests e2e
 
   ci-success:
     name: CI Success

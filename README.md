@@ -75,21 +75,21 @@ Run `vprof -h` for all options. In the UI, click `?` (top-left) or press `h` for
 Requires Python 3.10+, `uv`, and Node.js / `npm` (source builds only; see `pyproject.toml` and `package.json`).
 
 ```sh
-uv sync && npm install && npm run build
+uv sync && npm install && make build-ui
 ```
 
-`npm run build` generates `vprof/ui/vprof_min.js` (required before running from source or running `uv build`).
+`make build-ui` (`npm run build`) generates `vprof/ui/vprof_min.js` (required before running from source or running `make build`).
 
 ### Tests
 
 ```sh
-uv run python -m vprof.tests unit && npm test && uv run python -m vprof.tests e2e
+make test
 ```
 
 ### Lint & Typecheck
 
 ```sh
-uv run ruff check vprof examples/log_pipeline.py && uv run ty check vprof examples/log_pipeline.py && npm run lint && npm run typecheck
+make check
 ```
 
 ## Contributing
