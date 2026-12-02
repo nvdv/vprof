@@ -186,7 +186,7 @@ class _CodeEventsTracker:
         return overhead_count
 
     def compute_mem_overhead(self) -> None:
-        """Returns memory overhead."""
+        """Computes memory overhead."""
         self.mem_overhead = (
             self._process.memory_info().rss - vprof.INITIAL_RSS_SIZE)
 
