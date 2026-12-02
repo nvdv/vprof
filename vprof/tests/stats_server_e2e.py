@@ -123,3 +123,41 @@ class StatsServerEndToEndTest(unittest.TestCase):
             json.loads(gzip.decompress(data).decode('utf-8')),
             {'p': {'totalTime': 0.25}},
         )
+
+    def testConcurrentGetAndPostProfileStats(self):
+        errors = []
+
+        def writer():
+            try:
+                for i in range(15):
+                    body = gzip.compress(
+                        json.dumps({'p': {'totalTime': i}}).encode('utf-8')
+                    )
+                    status, _, _ = self._request(
+                        'POST', '/profile', body=body,
+                        headers={'Content-Length': str(len(body))},
+                    )
+                    self.assertEqual(status, 200)
+            except Exception as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        def reader():
+            try:
+                for _ in range(15):
+                    status, _, data = self._request('GET', '/profile')
+                    self.assertEqual(status, 200)
+                    parsed = json.loads(gzip.decompress(data).decode('utf-8'))
+                    self.assertIn('p', parsed)
+            except Exception as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        threads = [
+            threading.Thread(target=writer),
+            threading.Thread(target=reader),
+            threading.Thread(target=reader),
+        ]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=5)
+        self.assertEqual(errors, [])

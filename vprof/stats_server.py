@@ -6,6 +6,7 @@ import mimetypes
 import os
 import socketserver
 import sys
+import threading
 import urllib.parse
 import webbrowser
 import zlib
@@ -22,7 +23,11 @@ _GZIP_COMPRESS_LEVEL = 1
 class StatsServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     """Declares multithreaded HTTP server."""
     allow_reuse_address = True
-    _cached_profile_bytes: bytes | None = None
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self._profile_lock = threading.Lock()
+        self._cached_profile_bytes: bytes | None = None
+        super().__init__(*args, **kwargs)
 
     @property
     def server_port(self) -> int:
@@ -83,10 +88,13 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
     def do_GET(self) -> None:
         """Handles HTTP GET requests."""
         srv = getattr(self, 'server', None)
-        if (self.path == '/profile' and
-                isinstance(srv, StatsServer) and
-                srv._cached_profile_bytes is not None):
-            compressed_content = srv._cached_profile_bytes
+        if self.path == '/profile' and isinstance(srv, StatsServer):
+            with srv._profile_lock:
+                if srv._cached_profile_bytes is None:
+                    content, _ = self._handle_profile()
+                    srv._cached_profile_bytes = gzip.compress(
+                        content, compresslevel=_GZIP_COMPRESS_LEVEL)
+                compressed_content = srv._cached_profile_bytes
             content_type: str | None = 'application/json'
         else:
             handler = self.uri_map.get(self.path) or self._handle_other
@@ -96,8 +104,6 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
                 return
             compressed_content = gzip.compress(
                 content, compresslevel=_GZIP_COMPRESS_LEVEL)
-            if self.path == '/profile' and isinstance(srv, StatsServer):
-                srv._cached_profile_bytes = compressed_content
         self._send_response(
             200, headers=(('Content-type', f'{content_type}; charset=utf-8'),
                           ('Content-Encoding', 'gzip'),
@@ -134,11 +140,15 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
             self.send_error(400, 'Expected JSON object payload')
             return
 
-        self._profile_json.clear()
-        self._profile_json.update(payload)
         srv = getattr(self, 'server', None)
         if isinstance(srv, StatsServer):
-            srv._cached_profile_bytes = None
+            with srv._profile_lock:
+                self._profile_json.clear()
+                self._profile_json.update(payload)
+                srv._cached_profile_bytes = None
+        else:
+            self._profile_json.clear()
+            self._profile_json.update(payload)
         self._send_response(
             200, headers=(('Content-type', 'application/json; charset=utf-8'),
                           ('Content-Length', '0')))
