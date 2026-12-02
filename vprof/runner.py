@@ -2,6 +2,7 @@
 import gzip
 import json
 import os
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from typing import Any
@@ -29,6 +30,10 @@ class AmbiguousConfigurationError(Error):
 
 class BadOptionError(Error):
     """Raised when unknown options are present in the configuration."""
+
+
+class RemoteServerError(Error):
+    """Raised when sending stats to a remote vprof server fails."""
 
 
 def run_profilers(
@@ -67,6 +72,8 @@ def run_profilers(
 
 _DEFAULT_HOST = 'localhost'
 _DEFAULT_PORT = 8000
+_DEFAULT_TIMEOUT = 10.0
+_GZIP_COMPRESS_LEVEL = 1
 
 
 def run(  # noqa: PLR0913, PLR0917
@@ -75,7 +82,8 @@ def run(  # noqa: PLR0913, PLR0917
         args: tuple[Any, ...] = (),
         kwargs: dict[str, Any] | None = None,
         host: str | None = None,
-        port: int | None = None
+        port: int | None = None,
+        timeout: float = _DEFAULT_TIMEOUT
 ) -> Any:
     """Runs profilers on a function.
 
@@ -88,9 +96,12 @@ def run(  # noqa: PLR0913, PLR0917
             'localhost').
         port: Port number to send collected data (defaults to VPROF_PORT or
             8000).
+        timeout: HTTP request timeout in seconds.
 
     Returns:
         A result of func execution.
+    Raises:
+        RemoteServerError: when uploading stats to the remote server fails.
     """
     if kwargs is None:
         kwargs = {}
@@ -107,7 +118,24 @@ def run(  # noqa: PLR0913, PLR0917
         del prof_stats['result']  # Don't send result to remote host
 
     post_data = gzip.compress(
-        json.dumps(run_stats).encode('utf-8'))
-    with urllib.request.urlopen(f'http://{host}:{port}', post_data):
-        pass
+        json.dumps(run_stats).encode('utf-8'),
+        compresslevel=_GZIP_COMPRESS_LEVEL,
+    )
+    url = f'http://{host}:{port}'
+    request = urllib.request.Request(
+        url,
+        data=post_data,
+        headers={
+            'Content-Type': 'application/json',
+            'Content-Encoding': 'gzip',
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout):
+            pass
+    except urllib.error.URLError as exc:
+        raise RemoteServerError(
+            f'Failed to send profile to {url}: {exc.reason}. '
+            'Is "vprof -r" running?'
+        ) from exc
     return result

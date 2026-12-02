@@ -1,6 +1,7 @@
 """Unit tests for runner module."""
 import asyncio
 import unittest
+import urllib.error
 from unittest import mock
 
 from vprof import runner
@@ -85,5 +86,16 @@ class RunnerUnittest(unittest.TestCase):
         with mock.patch.dict(
             'os.environ', {'VPROF_HOST': '127.0.0.2', 'VPROF_PORT': '9123'}
         ):
-            runner.run(lambda: 42, 'p')
-        urlopen_mock.assert_called_once_with('http://127.0.0.2:9123', b'gz')
+            runner.run(lambda: 42, 'p', timeout=3.5)
+        req = urlopen_mock.call_args.args[0]
+        self.assertEqual(req.full_url, 'http://127.0.0.2:9123')
+        self.assertEqual(urlopen_mock.call_args.kwargs['timeout'], 3.5)
+
+    @mock.patch('vprof.runner.run_profilers')
+    @mock.patch('urllib.request.urlopen',
+                side_effect=urllib.error.URLError('Connection refused'))
+    def testRun_RaisesRemoteServerErrorWhenUnreachable(
+            self, _urlopen_mock, run_mock):
+        run_mock.return_value = {'p': {'result': 1}}
+        with self.assertRaisesRegex(runner.RemoteServerError, 'vprof -r'):
+            runner.run(lambda: 1, 'p', host='localhost', port=9999)
