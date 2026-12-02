@@ -1,6 +1,7 @@
 """Flame graph module."""
 from __future__ import annotations
 
+import asyncio
 import inspect
 import runpy
 import signal
@@ -188,8 +189,10 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
 
     def profile_function(self) -> stats_types.FlameGraphStats:
         """Runs statistical profiler on a function."""
-        with _StatProfiler() as prof:
-            result = self._invoke_function()
+        with _StatProfiler(base_frame=inspect.currentframe()) as prof:
+            result = self._run_object(*self._run_args, **self._run_kwargs)
+            if inspect.iscoroutine(result):
+                result = asyncio.run(result)
 
         call_tree = prof.call_tree
         return {

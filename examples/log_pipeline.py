@@ -61,33 +61,55 @@ class WindowMetrics:
     p99_ms: float
 
 
+def simulate_request_outcome(
+        minute: int, svc: str, idx: int, rng: random.Random
+) -> tuple[float, int]:
+    """Simulates latency (ms) and HTTP status, including incident spikes."""
+    base = 18.0 + (idx % 7) * 4.5 + rng.gauss(0.0, 3.0)
+    in_incident = (
+        ((27 <= minute % 100 <= 31) or (61 <= minute % 100 <= 65))
+        and svc in ('checkout', 'search')
+    )
+    if in_incident:
+        ms = max(5.0, base * 6.5 + rng.uniform(40.0, 140.0))
+        status = 503 if rng.random() < 0.28 else 200
+        return ms, status
+    ms = max(2.0, base)
+    r = rng.random()
+    status = 500 if r < 0.01 else (404 if r < 0.04 else 200)
+    return ms, status
+
+
+def format_log_event(
+        t0: datetime.datetime, idx: int, rng: random.Random
+) -> str:
+    """Formats a single structured HTTP access log line."""
+    ts = (t0 + datetime.timedelta(seconds=idx)).isoformat()
+    svc = SERVICES[idx % len(SERVICES)]
+    method = 'POST' if idx % 5 == 0 else 'GET'
+    route = ROUTES[idx % len(ROUTES)].format(id=10_000 + (idx % 900))
+    ms, status = simulate_request_outcome(idx // 60, svc, idx, rng)
+    ip = f'10.24.{idx % 250}.{(idx * 7) % 254 + 1}'
+    return (
+        f'{ts} service={svc} method={method} path={route} '
+        f'status={status} latency_ms={ms:.2f} ip={ip}'
+    )
+
+
 def generate_access_logs(num_lines: int = 15_000) -> list[str]:
     """Generates a deterministic stream of structured HTTP access logs."""
     rng = random.Random(42)
     t0 = datetime.datetime(2026, 11, 30, 8, 0, tzinfo=datetime.timezone.utc)
-    lines: list[str] = []
-    for i in range(num_lines):
-        ts = (t0 + datetime.timedelta(seconds=i)).isoformat()
-        svc = SERVICES[i % len(SERVICES)]
-        method = 'POST' if i % 5 == 0 else 'GET'
-        route = ROUTES[i % len(ROUTES)].format(id=10_000 + (i % 900))
-        minute = i // 60
-        base = 18.0 + (i % 7) * 4.5 + rng.gauss(0.0, 3.0)
-        if ((27 <= minute <= 31) or (61 <= minute <= 65)) and svc in (
-            'checkout', 'search'
-        ):
-            ms = max(5.0, base * 6.5 + rng.uniform(40.0, 140.0))
-            status = 503 if rng.random() < 0.28 else 200
-        else:
-            ms = max(2.0, base)
-            r = rng.random()
-            status = 500 if r < 0.01 else (404 if r < 0.04 else 200)
-        ip = f'10.24.{i % 250}.{(i * 7) % 254 + 1}'
-        lines.append(
-            f'{ts} service={svc} method={method} path={route} '
-            f'status={status} latency_ms={ms:.2f} ip={ip}'
-        )
-    return lines
+    return [format_log_event(t0, i, rng) for i in range(num_lines)]
+
+
+def redact_query_params(raw_query: str) -> str:
+    """Redacts sensitive query parameter values and re-encodes the query."""
+    params = [
+        (k, 'REDACTED' if k in SECRET_PARAMS else v)
+        for k, v in urllib.parse.parse_qsl(raw_query)
+    ]
+    return urllib.parse.urlencode(params)
 
 
 def normalize_endpoint(raw_path: str) -> str:
@@ -96,16 +118,21 @@ def normalize_endpoint(raw_path: str) -> str:
     clean_path = ID_RE.sub('/:id', parts.path)
     if not parts.query:
         return clean_path
-    params = [
-        (k, 'REDACTED' if k in SECRET_PARAMS else v)
-        for k, v in urllib.parse.parse_qsl(parts.query)
-    ]
-    return f'{clean_path}?{urllib.parse.urlencode(params)}'
+    return f'{clean_path}?{redact_query_params(parts.query)}'
 
 
 def anonymize_ip(ip_addr: str) -> str:
     """Aggregates an IPv4 address to its /24 subnet."""
     return str(ipaddress.ip_network(f'{ip_addr}/24', strict=False))
+
+
+def classify_severity(status: int, latency_ms: float) -> str:
+    """Classifies a request into ok/warn/error based on status and latency."""
+    if status >= 500:
+        return 'error'
+    if status >= 400 or latency_ms >= 150.0:
+        return 'warn'
+    return 'ok'
 
 
 def parse_log_line(line: str) -> LogRecord | None:
@@ -116,11 +143,6 @@ def parse_log_line(line: str) -> LogRecord | None:
     ts = datetime.datetime.fromisoformat(m.group('ts'))
     status = int(m.group('status'))
     ms = float(m.group('ms'))
-    sev = (
-        'error' if status >= 500
-        else 'warn' if (status >= 400 or ms >= 150.0)
-        else 'ok'
-    )
     return LogRecord(
         minute=int(ts.timestamp()) // 60,
         service=m.group('svc'),
@@ -128,7 +150,7 @@ def parse_log_line(line: str) -> LogRecord | None:
         status=status,
         latency_ms=ms,
         subnet=anonymize_ip(m.group('ip')),
-        severity=sev,
+        severity=classify_severity(status, ms),
     )
 
 
@@ -208,6 +230,38 @@ def compute_service_correlations(
     return corrs
 
 
+def group_records_by_bucket(
+        records: list[LogRecord], resolution_min: int
+) -> dict[str, dict[int, list[LogRecord]]]:
+    """Groups log records by service and aligned time bucket."""
+    buckets: dict[str, dict[int, list[LogRecord]]] = (
+        collections.defaultdict(lambda: collections.defaultdict(list))
+    )
+    for rec in records:
+        bkt = (rec.minute // resolution_min) * resolution_min
+        buckets[rec.service][bkt].append(rec)
+    return buckets
+
+
+def build_resolution_rollup(
+        records: list[LogRecord], resolution_min: int
+) -> tuple[dict[str, list[WindowMetrics]], list[dict[str, object]]]:
+    """Computes per-service bucket metrics, baselines, and SLO anomalies."""
+    buckets = group_records_by_bucket(records, resolution_min)
+    res_series: dict[str, list[WindowMetrics]] = {}
+    anomalies: list[dict[str, object]] = []
+    for svc, svc_buckets in sorted(buckets.items()):
+        series = [
+            summarize_bucket(svc, bkt, recs)
+            for bkt, recs in sorted(svc_buckets.items())
+        ]
+        baselines = compute_rolling_baseline(series)
+        res_series[svc] = series
+        if resolution_min == 1:
+            anomalies.extend(detect_anomalies(series, baselines))
+    return res_series, anomalies
+
+
 def analyze_timeseries(
         records: list[LogRecord],
 ) -> tuple[
@@ -219,40 +273,32 @@ def analyze_timeseries(
     rollups: dict[str, dict[str, list[WindowMetrics]]] = {}
     anomalies: list[dict[str, object]] = []
     for res in (1, 5, 15):
-        buckets: dict[str, dict[int, list[LogRecord]]] = (
-            collections.defaultdict(lambda: collections.defaultdict(list))
-        )
-        for rec in records:
-            buckets[rec.service][(rec.minute // res) * res].append(rec)
-        res_series: dict[str, list[WindowMetrics]] = {}
-        for svc, svc_buckets in sorted(buckets.items()):
-            series = [
-                summarize_bucket(svc, bkt, recs)
-                for bkt, recs in sorted(svc_buckets.items())
-            ]
-            baselines = compute_rolling_baseline(series)
-            res_series[svc] = series
-            if res == 1:
-                anomalies.extend(detect_anomalies(series, baselines))
+        res_series, res_anomalies = build_resolution_rollup(records, res)
         rollups[f'{res}m'] = res_series
+        anomalies.extend(res_anomalies)
     return rollups, anomalies, compute_service_correlations(rollups['1m'])
 
 
-def export_report(
-        records: list[LogRecord],
-        rollups: dict[str, dict[str, list[WindowMetrics]]],
-        anomalies: list[dict[str, object]],
-        correlations: dict[str, float],
-) -> tuple[bytes, str]:
-    """Builds CSV export and gzip-compressed JSON incident report."""
+def write_csv_export(records: list[LogRecord]) -> str:
+    """Serializes parsed log records to a CSV string."""
     buf = io.StringIO()
     fields = ['minute', 'service', 'endpoint', 'status', 'latency_ms', 'subnet']
     writer = csv.DictWriter(buf, fieldnames=fields, extrasaction='ignore')
     writer.writeheader()
     for rec in records:
         writer.writerow(dataclasses.asdict(rec))
+    return buf.getvalue()
+
+
+def serialize_incident_report(
+        total_records: int,
+        rollups: dict[str, dict[str, list[WindowMetrics]]],
+        anomalies: list[dict[str, object]],
+        correlations: dict[str, float],
+) -> bytes:
+    """Serializes rollups, anomalies, and correlations into gzipped JSON."""
     report: dict[str, object] = {
-        'total_records': len(records),
+        'total_records': total_records,
         'rollups': {
             res: {
                 svc: [dataclasses.asdict(m) for m in pts]
@@ -264,14 +310,29 @@ def export_report(
         'correlations': correlations,
     }
     payload = json.dumps(report, indent=2).encode('utf-8')
-    return gzip.compress(payload), buf.getvalue()
+    return gzip.compress(payload)
+
+
+def export_report(
+        records: list[LogRecord],
+        rollups: dict[str, dict[str, list[WindowMetrics]]],
+        anomalies: list[dict[str, object]],
+        correlations: dict[str, float],
+) -> tuple[bytes, str]:
+    """Builds CSV export and gzip-compressed JSON incident report."""
+    csv_text = write_csv_export(records)
+    archive = serialize_incident_report(
+        len(records), rollups, anomalies, correlations
+    )
+    return archive, csv_text
 
 
 def run_log_pipeline() -> tuple[
         list[LogRecord], list[dict[str, object]], bytes
 ]:
     """Executes the end-to-end log ingestion and timeseries pipeline."""
-    records = ingest_logs(generate_access_logs())
+    raw_lines = generate_access_logs()
+    records = ingest_logs(raw_lines)
     rollups, anomalies, correlations = analyze_timeseries(records)
     archive, _ = export_report(records, rollups, anomalies, correlations)
     return records, anomalies, archive

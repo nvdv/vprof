@@ -8,6 +8,7 @@ import socketserver
 import sys
 import urllib.parse
 import webbrowser
+import zlib
 from collections.abc import Callable
 from collections.abc import Sequence
 from http import server
@@ -108,9 +109,32 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Handles HTTP POST requests."""
-        post_data = self.rfile.read(int(self.headers['Content-Length']))
-        json_data = gzip.decompress(post_data)
-        self._profile_json.update(json.loads(json_data.decode('utf-8')))
+        raw_length = self.headers.get('Content-Length')
+        if raw_length is None:
+            self.send_error(400, 'Missing Content-Length header')
+            return
+        try:
+            content_length = int(raw_length)
+        except ValueError:
+            self.send_error(400, 'Invalid Content-Length header')
+            return
+        if content_length < 0:
+            self.send_error(400, 'Invalid Content-Length header')
+            return
+
+        post_data = self.rfile.read(content_length)
+        try:
+            json_data = gzip.decompress(post_data)
+            payload = json.loads(json_data.decode('utf-8'))
+        except (OSError, EOFError, zlib.error, UnicodeDecodeError,
+                json.JSONDecodeError):
+            self.send_error(400, 'Invalid gzipped JSON payload')
+            return
+        if not isinstance(payload, dict):
+            self.send_error(400, 'Expected JSON object payload')
+            return
+
+        self._profile_json.update(payload)
         srv = getattr(self, 'server', None)
         if isinstance(srv, StatsServer):
             srv._cached_profile_bytes = None

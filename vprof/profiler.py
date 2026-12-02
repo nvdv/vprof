@@ -1,5 +1,7 @@
 """Profiler wrapper module."""
+import asyncio
 import cProfile
+import inspect
 import operator
 import pstats
 import runpy
@@ -109,7 +111,9 @@ class Profiler(base_profiler.BaseProfiler):
         """Runs cProfile on a function."""
         prof = cProfile.Profile()
         prof.enable()
-        result = self._invoke_function()
+        result = self._run_object(*self._run_args, **self._run_kwargs)
+        if inspect.iscoroutine(result):
+            result = asyncio.run(result)
         prof.disable()
         prof_stats: Any = pstats.Stats(prof)
         prof_stats.calc_callees()

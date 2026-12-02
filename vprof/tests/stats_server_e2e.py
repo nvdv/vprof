@@ -100,3 +100,26 @@ class StatsServerEndToEndTest(unittest.TestCase):
             json.loads(gzip.decompress(data).decode('utf-8')),
             {'p': {'totalTime': 0.25}, 'm': {'totalEvents': 10}},
         )
+
+    def testPostInvalidPayloadsReturn400(self):
+        cases = [
+            (b'not-gzip-data', None),
+            (gzip.compress(b'{not valid json'), None),
+            (gzip.compress(b'[1, 2, 3]'), None),
+            (b'', {'Content-Length': 'invalid'}),
+        ]
+        for body, headers in cases:
+            hdrs = headers if headers is not None else {
+                'Content-Length': str(len(body))
+            }
+            status, _, _ = self._request('POST', '/profile', body=body,
+                                         headers=hdrs)
+            self.assertEqual(status, 400)
+
+        # Existing profile data should remain intact after rejected POSTs.
+        status, _, data = self._request('GET', '/profile')
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            json.loads(gzip.decompress(data).decode('utf-8')),
+            {'p': {'totalTime': 0.25}},
+        )
