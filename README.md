@@ -50,10 +50,14 @@ vprof -r
 Run the target function:
 
 ```python
-from vprof import runner
+from vprof import rprofile
 
-runner.run(foo, 'cmhp', args=(arg1, arg2), host='localhost', port=8000)
+@rprofile('cmhp')
+def foo(x):
+    ...
 ```
+
+Or invoke directly via `runner.run(foo, 'cmhp', args=(arg1, arg2), host='localhost', port=8000)`.
 
 `host` and `port` default to `VPROF_HOST` / `VPROF_PORT` (or `localhost:8000`) for both `vprof` CLI and `runner.run()`.
 

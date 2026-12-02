@@ -1,4 +1,5 @@
 """Module with functions that run profilers."""
+import functools
 import gzip
 import json
 import os
@@ -139,3 +140,34 @@ def run(  # noqa: PLR0913, PLR0917
             'Is "vprof -r" running?'
         ) from exc
     return result
+
+
+def rprofile(  # noqa: PLR0913, PLR0917
+        options: str,
+        host: str | None = None,
+        port: int | None = None,
+        timeout: float = _DEFAULT_TIMEOUT,
+        enabled: bool = True
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Decorator that profiles a function and sends stats to a remote server.
+
+    Args:
+        options: A string with profilers configuration (i.e. 'cmhp').
+        host: Remote server host (defaults to VPROF_HOST or 'localhost').
+        port: Remote server port (defaults to VPROF_PORT or 8000).
+        timeout: HTTP request timeout in seconds.
+        enabled: When False, returns the original function with no overhead.
+    """
+    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
+        if not enabled:
+            return func
+
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            return run(
+                func, options, args=args, kwargs=kwargs,
+                host=host, port=port, timeout=timeout,
+            )
+        return wrapper
+
+    return decorator

@@ -4,6 +4,7 @@ import unittest
 import urllib.error
 from unittest import mock
 
+from vprof import rprofile
 from vprof import runner
 
 
@@ -99,3 +100,25 @@ class RunnerUnittest(unittest.TestCase):
         run_mock.return_value = {'p': {'result': 1}}
         with self.assertRaisesRegex(runner.RemoteServerError, 'vprof -r'):
             runner.run(lambda: 1, 'p', host='localhost', port=9999)
+
+    @mock.patch('vprof.runner.run', return_value=7)
+    def testProfileDecorator(self, run_mock):
+        @rprofile('cmhp', host='127.0.0.1', port=9000)
+        def add(a, b=0):
+            return a + b
+
+        self.assertEqual(add(3, b=4), 7)
+        run_mock.assert_called_once()
+        call_args = run_mock.call_args
+        self.assertEqual(call_args.args[1], 'cmhp')
+        self.assertEqual(call_args.kwargs['args'], (3,))
+        self.assertEqual(call_args.kwargs['kwargs'], {'b': 4})
+        self.assertEqual(call_args.kwargs['host'], '127.0.0.1')
+        self.assertEqual(call_args.kwargs['port'], 9000)
+
+    def testProfileDecoratorDisabledReturnsOriginal(self):
+        def orig(x):
+            return x * 2
+
+        decorated = rprofile('p', enabled=False)(orig)
+        self.assertIs(decorated, orig)
