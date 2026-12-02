@@ -98,7 +98,7 @@ class StatsServerEndToEndTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(
             json.loads(gzip.decompress(data).decode('utf-8')),
-            {'p': {'totalTime': 0.25}, 'm': {'totalEvents': 10}},
+            {'m': {'totalEvents': 10}},
         )
 
     def testPostInvalidPayloadsReturn400(self):

@@ -134,6 +134,7 @@ class StatsHandler(server.SimpleHTTPRequestHandler):
             self.send_error(400, 'Expected JSON object payload')
             return
 
+        self._profile_json.clear()
         self._profile_json.update(payload)
         srv = getattr(self, 'server', None)
         if isinstance(srv, StatsServer):
