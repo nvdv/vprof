@@ -4,6 +4,7 @@ import gzip
 import json
 import mimetypes
 import os
+import socketserver
 import sys
 import urllib.parse
 import webbrowser
@@ -17,9 +18,15 @@ _PROFILE_HTML = f'{_STATIC_DIR}/profile.html'
 _GZIP_COMPRESS_LEVEL = 1
 
 
-class StatsServer(server.ThreadingHTTPServer):
-    """Multithreaded HTTP server for profiler stats."""
+class StatsServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    """Declares multithreaded HTTP server."""
+    allow_reuse_address = True
     _cached_profile_bytes: bytes | None = None
+
+    @property
+    def server_port(self) -> int:
+        """Returns bound server port."""
+        return int(self.server_address[1])
 
 
 class StatsHandler(server.SimpleHTTPRequestHandler):
