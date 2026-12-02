@@ -34,7 +34,7 @@ class FlameGraph {
     this.parent_ = parent;
     this.isZoomed_ = false;
     this.xScale_ = d3.scaleLinear().domain([0, 1]).range([0, this.WIDTH]);
-    this.yScale_ = d3.scaleLinear().domain([0, 1]).range([0, this.HEIGHT]);
+    this.yScale_ = d3.scaleLinear().domain([0, 1]).range([this.HEIGHT, 0]);
     this.flameGraph_ = d3.partition();
   }
 
@@ -42,8 +42,7 @@ class FlameGraph {
   render() {
     let canvas = this.parent_.append('svg')
       .attr('width', this.WIDTH)
-      .attr('height', this.HEIGHT)
-      .attr('transform', 'rotate(180)');
+      .attr('height', this.HEIGHT);
 
     let tooltip = this.parent_.append('div')
       .attr('class', 'content-tooltip content-tooltip-invisible');
@@ -72,9 +71,9 @@ class FlameGraph {
     nodes = cells.append('rect')
       .attr('class', 'flame-graph-rect-normal')
       .attr('x', (d) => this.xScale_(d.x0))
-      .attr('y', (d) => this.yScale_(d.y0))
-      .attr('width', (d) => this.xScale_(d.x1 - d.x0))
-      .attr('height', (d) => this.yScale_(d.y1 - d.y0))
+      .attr('y', (d) => this.yScale_(d.y1))
+      .attr('width', (d) => this.xScale_(d.x1) - this.xScale_(d.x0))
+      .attr('height', (d) => this.yScale_(d.y0) - this.yScale_(d.y1))
       .style('fill', (d) => color.getColor(d.data.category))
       .on('mouseover', (event, d) =>
         this.showTooltip_(event.currentTarget, tooltip, d.data, event))
@@ -83,15 +82,7 @@ class FlameGraph {
 
     let titles = cells.append('text')
       .attr('x', (d) => this.xScale_(d.x0) + this.TEXT_OFFSET_X)
-      .attr('y', (d) => this.yScale_(d.y0) + this.TEXT_OFFSET_Y)
-      .attr('transform', (d) => {
-        // Reverse text back.
-        let rx = this.xScale_(d.x0) + (
-          this.xScale_(d.x1) - this.xScale_(d.x0)) / 2;
-        let ry = this.yScale_(d.y0) + (
-          this.yScale_(d.y1) - this.yScale_(d.y0)) / 2;
-        return 'rotate(180, ' + rx + ', ' + ry + ')';
-      })
+      .attr('y', (d) => this.yScale_(d.y1) + this.TEXT_OFFSET_Y)
       .text((d, i, n) => {
         let nodeWidth = n[i].previousElementSibling.getAttribute('width');
         return FlameGraph.getTruncatedNodeName_(d.data, nodeWidth); })
@@ -195,9 +186,9 @@ class FlameGraph {
 
     nodesTarget
       .attr('x', (d) => this.xScale_(d.x0))
-      .attr('y', (d) => this.yScale_(d.y0))
+      .attr('y', (d) => this.yScale_(d.y1))
       .attr('width', (d) => this.xScale_(d.x1) - this.xScale_(d.x0))
-      .attr('height', (d) => this.yScale_(d.y1) - this.yScale_(d.y0));
+      .attr('height', (d) => this.yScale_(d.y0) - this.yScale_(d.y1));
 
     this.redrawTitles_(titles, titlesTarget);
   }
@@ -214,20 +205,12 @@ class FlameGraph {
         return FlameGraph.getTruncatedNodeName_(d.data, nodeWidth);
       })
       .attr('visibility', (d) => {
-        let nodeHeight = this.yScale_(d.y1) - this.yScale_(d.y0);
+        let nodeHeight = this.yScale_(d.y0) - this.yScale_(d.y1);
         return (nodeHeight > this.MIN_TEXT_HEIGHT) ? 'visible' : 'hidden';
       });
     titlesTarget
       .attr('x', (d) => this.xScale_(d.x0) + this.TEXT_OFFSET_X)
-      .attr('y', (d) => this.yScale_(d.y0) + this.TEXT_OFFSET_Y)
-      .attr('transform', (d) => {
-        // Reverse text back.
-        let rx = this.xScale_(d.x0) + (
-          this.xScale_(d.x1) - this.xScale_(d.x0)) / 2;
-        let ry = this.yScale_(d.y0) + (
-          this.yScale_(d.y1) - this.yScale_(d.y0)) / 2;
-        return 'rotate(180, ' + rx + ', ' + ry + ')';
-      });
+      .attr('y', (d) => this.yScale_(d.y1) + this.TEXT_OFFSET_Y);
   }
 
   /**
