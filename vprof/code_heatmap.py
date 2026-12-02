@@ -38,7 +38,10 @@ class _CodeHeatmapCalculator:
         self.prev_timestamp: float | None = None
         self.prev_path: str | None = None
         self.lines: deque[list[Any]] = deque()
-        self._current_module_path = os.path.abspath(__file__)
+        self._ignored_internal_paths = {
+            os.path.abspath(__file__),
+            os.path.abspath(base_profiler.__file__),
+        }
         self._ignored_paths: dict[str, bool] = {}
         self._tool_id: int | None = None
         self._disable: Any = None
@@ -52,7 +55,7 @@ class _CodeHeatmapCalculator:
         if ignored is None:
             ignored = (
                 check_standard_dir(module_path) or
-                os.path.abspath(module_path) == self._current_module_path
+                os.path.abspath(module_path) in self._ignored_internal_paths
             )
             self._ignored_paths[module_path] = ignored
         return ignored
@@ -294,7 +297,7 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
     def profile_function(self) -> stats_types.CodeHeatmapStats:
         """Calculates heatmap for a function."""
         with _CodeHeatmapCalculator() as prof:
-            result = self._run_object(*self._run_args, **self._run_kwargs)
+            result = self._invoke_function()
         code_lines, start_line = inspect.getsourcelines(self._run_object)
 
         source_lines: list[stats_types.SourceLineEntry] = []

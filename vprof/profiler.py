@@ -109,7 +109,7 @@ class Profiler(base_profiler.BaseProfiler):
         """Runs cProfile on a function."""
         prof = cProfile.Profile()
         prof.enable()
-        result = self._run_object(*self._run_args, **self._run_kwargs)
+        result = self._invoke_function()
         prof.disable()
         prof_stats: Any = pstats.Stats(prof)
         prof_stats.calc_callees()

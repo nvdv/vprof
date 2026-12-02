@@ -1,4 +1,5 @@
 """Unit tests for runner module."""
+import asyncio
 import unittest
 from unittest import mock
 
@@ -61,3 +62,16 @@ class RunnerUnittest(unittest.TestCase):
             stats = runner.run_profilers('dummy.py', 'hm')
         self.assertEqual(list(stats.keys()), ['m', 'h'])
         self.assertEqual(stats, {'m': {'m_stat': 1}, 'h': {'h_stat': 2}})
+
+    def testRunProfilers_AsyncFunction(self):
+        async def async_add(x, y):
+            await asyncio.sleep(0)
+            return x + y
+
+        stats = runner.run_profilers((async_add, (2, 3), {}), 'mhp')
+        self.assertEqual(stats['m']['result'], 5)
+        self.assertEqual(stats['h']['result'], 5)
+        self.assertEqual(stats['p']['result'], 5)
+        self.assertGreater(stats['m']['totalEvents'], 0)
+        self.assertGreater(len(stats['h']['heatmaps'][0]['executionCount']), 0)
+        self.assertGreater(stats['p']['totalCalls'], 0)

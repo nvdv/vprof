@@ -1,4 +1,5 @@
 """Base class of a profiler wrapper."""
+import asyncio
 import fnmatch
 import inspect
 import multiprocessing
@@ -222,6 +223,13 @@ class BaseProfiler:
         func_name = getattr(
             self._run_object, '__name__', repr(self._run_object))
         self._object_name = f'{func_name} @ {filename} (function)'
+
+    def _invoke_function(self) -> Any:
+        """Invokes the profiled function, running coroutines via asyncio."""
+        result = self._run_object(*self._run_args, **self._run_kwargs)
+        if inspect.iscoroutine(result):
+            return asyncio.run(result)
+        return result
 
     def _replace_sysargs(self) -> None:
         """Replaces sys.argv with proper args to pass to script."""

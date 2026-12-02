@@ -226,7 +226,7 @@ class MemoryProfiler(base_profiler.BaseProfiler):
         target_modules = {self._run_object.__code__.co_filename}
         with _CodeEventsTracker(target_modules) as prof:
             prof.compute_mem_overhead()
-            result = self._run_object(*self._run_args, **self._run_kwargs)
+            result = self._invoke_function()
         return prof, result
 
     def run(self) -> stats_types.MemoryStats:
