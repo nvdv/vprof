@@ -184,7 +184,7 @@ class CodeHeatmap {
             '<p><b>Total running time: </b>' +
             Number(totalTime).toFixed(4) + ' s</p>' +
             '<p><b>Percentage: </b>' + percentage + '%</p>' +
-            '<p><b>Run count: </b>' + lineRuncount + '</p>');
+            '<p><b>Run count: </b>' + d3.format(',')(lineRuncount) + '</p>');
     common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
 
