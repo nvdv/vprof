@@ -220,9 +220,43 @@ p {
 }
 
 #main-progress-indicator {
-  background: url('progress.gif') no-repeat center center;
+  align-items: center;
   background-color: #fdf6e3;
+  color: #2c3539;
+  display: flex;
+  flex-direction: column;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  gap: 8px;
   height: 100%;
-  position: absolute;
+  justify-content: center;
+  left: 0;
+  position: fixed;
+  top: 0;
   width: 100%;
+}
+
+.progress-spinner {
+  animation: vprof-spin 0.9s linear infinite;
+  border: 2.5px solid #e2dac4;
+  border-radius: 50%;
+  border-top-color: #2aa198;
+  height: 24px;
+  width: 24px;
+}
+
+.progress-status {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.progress-hint {
+  color: #657b83;
+  font-size: 11.5px;
+}
+
+@keyframes vprof-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

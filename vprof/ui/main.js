@@ -217,6 +217,19 @@ function main() {
   let progressIndicator = d3.select('body')
     .append('div')
     .attr('id', 'main-progress-indicator');
+  progressIndicator.append('div')
+    .attr('class', 'progress-spinner');
+  let statusText = progressIndicator.append('div')
+    .attr('class', 'progress-status')
+    .text('Waiting for profile data\u2026');
+  let origin = (typeof window !== 'undefined' && window.location &&
+    window.location.origin && window.location.origin !== 'null')
+    ? window.location.origin : '';
+  if (origin) {
+    progressIndicator.append('div')
+      .attr('class', 'progress-hint')
+      .text('Listening on ' + origin);
+  }
 
   let timerId = setInterval(() => {
     d3.json(JSON_URI).then((data) => {
@@ -224,7 +237,11 @@ function main() {
         progressIndicator.remove();
         clearInterval(timerId);
         renderPage(data);
+      } else {
+        statusText.text('Waiting for profile data\u2026');
       }
+    }).catch(() => {
+      statusText.text('Connection lost \u2014 retrying\u2026');
     });
   }, POLL_INTERVAL);
 }
