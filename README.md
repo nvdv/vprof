@@ -55,6 +55,8 @@ from vprof import runner
 runner.run(foo, 'cmhp', args=(arg1, arg2), host='localhost', port=8000)
 ```
 
+`host` and `port` default to `VPROF_HOST` / `VPROF_PORT` (or `localhost:8000`) for both `vprof` CLI and `runner.run()`.
+
 ### Saving and loading profiles
 
 ```sh

@@ -1,6 +1,7 @@
 """Main module of the profiler."""
 import argparse
 import json
+import os
 import sys
 from importlib import metadata
 
@@ -40,10 +41,14 @@ def main() -> None:
                               help='render UI from file')
     launch_modes.add_argument('-c', '--config', nargs=2, dest='config',
                               help=_CONFIG_DESC, metavar=('CONFIG', 'SRC'))
-    parser.add_argument('-H', '--host', dest='host', default=_HOST, type=str,
-                        help='set internal webserver host')
-    parser.add_argument('-p', '--port', dest='port', default=_PORT, type=int,
-                        help='set internal webserver port')
+    parser.add_argument(
+        '-H', '--host', dest='host',
+        default=os.environ.get('VPROF_HOST', _HOST), type=str,
+        help='set internal webserver host (env: VPROF_HOST)')
+    parser.add_argument(
+        '-p', '--port', dest='port',
+        default=int(os.environ.get('VPROF_PORT', _PORT)), type=int,
+        help='set internal webserver port (env: VPROF_PORT)')
     parser.add_argument('-n', '--no-browser', dest='dont_start_browser',
                         action='store_true', default=False,
                         help="don't start browser automatically")

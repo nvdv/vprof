@@ -75,3 +75,15 @@ class RunnerUnittest(unittest.TestCase):
         self.assertGreater(stats['m']['totalEvents'], 0)
         self.assertGreater(len(stats['h']['heatmaps'][0]['executionCount']), 0)
         self.assertGreater(stats['p']['totalCalls'], 0)
+
+    @mock.patch('vprof.runner.run_profilers')
+    @mock.patch('gzip.compress', return_value=b'gz')
+    @mock.patch('urllib.request.urlopen')
+    def testRun_UsesEnvHostAndPort(self, urlopen_mock,
+                                   _compress_mock, run_mock):
+        run_mock.return_value = {'p': {'result': 42}}
+        with mock.patch.dict(
+            'os.environ', {'VPROF_HOST': '127.0.0.2', 'VPROF_PORT': '9123'}
+        ):
+            runner.run(lambda: 42, 'p')
+        urlopen_mock.assert_called_once_with('http://127.0.0.2:9123', b'gz')

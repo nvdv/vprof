@@ -1,6 +1,7 @@
 """Module with functions that run profilers."""
 import gzip
 import json
+import os
 import urllib.request
 from collections.abc import Callable
 from typing import Any
@@ -64,13 +65,17 @@ def run_profilers(
     return run_stats
 
 
+_DEFAULT_HOST = 'localhost'
+_DEFAULT_PORT = 8000
+
+
 def run(  # noqa: PLR0913, PLR0917
         func: Callable[..., Any],
         options: str,
         args: tuple[Any, ...] = (),
         kwargs: dict[str, Any] | None = None,
-        host: str = 'localhost',
-        port: int = 8000
+        host: str | None = None,
+        port: int | None = None
 ) -> Any:
     """Runs profilers on a function.
 
@@ -79,14 +84,20 @@ def run(  # noqa: PLR0913, PLR0917
         options: A string with profilers configuration (i.e. 'cmh').
         args: func non-keyword arguments.
         kwargs: func keyword arguments.
-        host: Host name to send collected data.
-        port: Port number to send collected data.
+        host: Host name to send collected data (defaults to VPROF_HOST or
+            'localhost').
+        port: Port number to send collected data (defaults to VPROF_PORT or
+            8000).
 
     Returns:
         A result of func execution.
     """
     if kwargs is None:
         kwargs = {}
+    if host is None:
+        host = os.environ.get('VPROF_HOST', _DEFAULT_HOST)
+    if port is None:
+        port = int(os.environ.get('VPROF_PORT', _DEFAULT_PORT))
     run_stats = run_profilers((func, args, kwargs), options)
 
     result = None
