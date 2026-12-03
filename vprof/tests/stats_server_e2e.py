@@ -8,7 +8,7 @@ import unittest
 
 from vprof import stats_server
 
-_HOST = 'localhost'
+_HOST = '127.0.0.1'
 _POLL_INTERVAL = 0.01
 
 
@@ -169,5 +169,6 @@ class StatsServerEndToEndTest(unittest.TestCase):
         for t in threads:
             t.start()
         for t in threads:
-            t.join(timeout=5)
+            t.join(timeout=30)
+            self.assertFalse(t.is_alive())
         self.assertEqual(errors, [])
