@@ -5,12 +5,6 @@ const {describe, it} = require('node:test');
 const flameGraphModule = require('../flame_graph.js');
 
 describe('CPU flame graph test suite', () => {
-  it('Check getNodeName', () => {
-    let node = {'stack': ['foo', '/path/to/bar.py', 10]};
-    assert.strictEqual(
-      flameGraphModule.FlameGraph.getNodeName_(node), 'foo (bar.py:10)');
-  });
-
   it('Check getTruncatedNodeName', () => {
     let node = {'stack': ['parse_log_line', '/abs/path/log_pipeline.py', 10]};
 

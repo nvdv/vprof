@@ -63,15 +63,17 @@ class StatsServerEndToEndTest(unittest.TestCase):
         self.assertEqual(headers.get('Content-Encoding'), 'gzip')
         self.assertIn(b'.main-tab-header', gzip.decompress(data))
 
-    def testGetMissingFileReturns404(self):
-        status, _, _ = self._request('GET', '/no_such_asset.js')
-        self.assertEqual(status, 404)
+    def testGetMissingFileOrDirectoryReturns404(self):
+        for path in ('/no_such_asset.js', '/css'):
+            status, _, _ = self._request('GET', path)
+            self.assertEqual(status, 404, msg=path)
 
     def testGetPathTraversalReturns404(self):
         for bad_path in (
             '/../__init__.py',
             '/%2e%2e/__init__.py',
             '/css/../../stats_server.py',
+            '/../stats_server.py',
         ):
             status, _, _ = self._request('GET', bad_path)
             self.assertEqual(status, 404, msg=bad_path)

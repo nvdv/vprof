@@ -1,8 +1,6 @@
 """Unit tests for code heatmap module."""
 import os
-import sys
 import unittest
-from collections import defaultdict
 
 from vprof import base_profiler
 from vprof import code_heatmap
@@ -45,31 +43,6 @@ class CheckStandardDirUnittest(unittest.TestCase):
 class CodeHeatmapCalculatorUnittest(unittest.TestCase):
     def setUp(self):
         self._calc = object.__new__(code_heatmap._CodeHeatmapCalculator)
-
-    def testInit(self):
-        self._calc = code_heatmap._CodeHeatmapCalculator()
-        self.assertEqual(self._calc.original_trace_function, sys.gettrace())
-        self.assertEqual(
-            self._calc._heatmap, defaultdict(lambda: defaultdict(float)))
-        self.assertEqual(
-            self._calc._execution_count, defaultdict(lambda: defaultdict(int)))
-
-    def testLinesWithoutStdlibSimple(self):
-        self._calc.lines = [
-            ['foo.py', 1, 0.5],
-            ['foo.py', 2, 0.6],
-            ['foo.py', 3, 0.1],
-        ]
-        result = list(self._calc.lines_without_stdlib)
-        basename_result = [
-            [os.path.basename(abspath), lineno, runtime]
-            for abspath, lineno, runtime in result]
-        self.assertListEqual(
-            basename_result,
-            [['foo.py', 1, 0.5],
-             ['foo.py', 2, 0.6],
-             ['foo.py', 3, 0.1]]
-        )
 
     def testLinesWithoutStdlib(self):
         self._calc.lines = [

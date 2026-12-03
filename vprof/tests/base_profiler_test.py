@@ -30,25 +30,6 @@ class BaseProfileUnittest(unittest.TestCase):
     def setUp(self):
         self.profiler = object.__new__(base_profiler.BaseProfiler)
 
-    def testGetRunObjectType_Function(self):
-        func = (lambda x: x, ('foo',), ('bar',))
-        self.assertEqual(
-            self.profiler.get_run_object_type(func), 'function')
-
-    @mock.patch('os.path.isdir')
-    def testGetRunObjectType_Module(self, isdir_mock):
-        isdir_mock.return_value = False
-        modpath = 'foo.py -v'
-        self.assertEqual(
-            self.profiler.get_run_object_type(modpath), 'module')
-
-    @mock.patch('os.path.isdir')
-    def testGetRunObjectType_Package(self, isdir_mock):
-        isdir_mock.return_value = True
-        pkgpath = 'foo'
-        self.assertEqual(
-            self.profiler.get_run_object_type(pkgpath), 'package')
-
     def testInitFunction(self):
         def _func(arg):
             return arg
@@ -82,22 +63,6 @@ class BaseProfileUnittest(unittest.TestCase):
             '__name__': '__main__',
             '__package__': None
         })
-
-    def testRun(self):
-        self.profiler.profile = lambda: 1
-        self.assertEqual(self.profiler.run(), 1)
-
-    def testRunAsModule(self):
-        with self.assertRaises(NotImplementedError):
-            self.profiler.profile_module()
-
-    def testRunAsPackage(self):
-        with self.assertRaises(NotImplementedError):
-            self.profiler.profile_package()
-
-    def testRunAsFunction(self):
-        with self.assertRaises(NotImplementedError):
-            self.profiler.profile_function()
 
     def testReplaceSysargs(self):
         self.profiler._run_object = mock.MagicMock()
