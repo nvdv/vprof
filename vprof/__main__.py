@@ -65,9 +65,10 @@ def main() -> None:
     if args.input_file:
         with open(args.input_file, encoding='utf-8') as ifile:
             saved_stats = json.loads(ifile.read())
-            if saved_stats['version'] != __version__:
-                print(f"Incorrect profiler version - {saved_stats['version']}. "
-                      f"{__version__} is required.")
+            saved_version = saved_stats.get('version')
+            if saved_version != __version__:
+                print(f'Incorrect profiler version - {saved_version}. '
+                      f'{__version__} is required.')
                 sys.exit(_ERR_CODES['input_file_error'])
             stats_server.start(args.host, args.port, saved_stats,
                                args.dont_start_browser, args.debug_mode)

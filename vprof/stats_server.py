@@ -185,11 +185,13 @@ def start(
     """
     stats_handler = functools.partial(
         StatsHandler, profiler_stats, debug_mode=debug_mode)
-    print('Starting HTTP server...')
+    httpd = StatsServer((host, port), stats_handler)
+    url = f'http://{host}:{httpd.server_port}/'
+    print(f'Serving vprof at {url}')
     if not dont_start_browser:
-        webbrowser.open(f'http://{host}:{port}/')
+        webbrowser.open(url)
     try:
-        StatsServer((host, port), stats_handler).serve_forever()
+        httpd.serve_forever()
     except KeyboardInterrupt:
         print('Stopping...')
         sys.exit(0)

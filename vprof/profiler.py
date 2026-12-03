@@ -69,7 +69,6 @@ class Profiler(base_profiler.BaseProfiler):
             pass
         prof.disable()
         prof_stats: Any = pstats.Stats(prof)
-        prof_stats.calc_callees()
         return {
             'objectName': self._object_name,
             'callStats': self._transform_stats(prof_stats),
@@ -93,7 +92,6 @@ class Profiler(base_profiler.BaseProfiler):
         except SystemExit:
             pass
         prof_stats: Any = pstats.Stats(prof)
-        prof_stats.calc_callees()
         return {
             'objectName': self._object_name,
             'callStats': self._transform_stats(prof_stats),
@@ -116,7 +114,6 @@ class Profiler(base_profiler.BaseProfiler):
             result = asyncio.run(result)
         prof.disable()
         prof_stats: Any = pstats.Stats(prof)
-        prof_stats.calc_callees()
         return {
             'objectName': self._object_name,
             'callStats': self._transform_stats(prof_stats),

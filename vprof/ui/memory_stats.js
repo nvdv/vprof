@@ -219,7 +219,8 @@ class MemoryChart {
       .html('<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
             '<p><b>Peak RSS:</b> ' + peakRss.toFixed(2) + ' MB</p>' +
             '<p><b>Memory delta:</b> ' + deltaStr + '</p>' +
-            '<p><b>Total lines executed:</b> ' + this.data_.totalEvents +
+            '<p><b>Total lines executed:</b> ' +
+            d3.format(',')(this.data_.totalEvents) +
             '</p>' + '<p><b>Timestamp:</b> ' + launchTime + '</p>')
       .style('right', '12px')
       .style('top', '38px');
@@ -333,7 +334,8 @@ class MemoryChart {
     let result = '';
     if (stats) {
       let functionName = common.escapeHtml(common.formatFuncName(stats[3]));
-      result = ('<p><b>Executed line:</b> ' + stats[0] + '</p>' +
+      result = ('<p><b>Executed line:</b> ' + d3.format(',')(stats[0]) +
+                '</p>' +
                 '<p><b>Line number:</b> ' + stats[1] + '</p>' +
                 '<p><b>Function name:</b> ' + functionName + '</p>' +
                 '<p><b>Filename:</b> ' + stats[4] + '</p>' +
@@ -378,7 +380,7 @@ class MemoryChart {
       .attr('title', (d) => d[0])
       .text((d) => d[0]);
     countRows.append('td')
-      .text((d) => d[1]);
+      .text((d) => d3.format(',')(d[1]));
   }
 
   /**

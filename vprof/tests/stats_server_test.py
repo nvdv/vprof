@@ -31,6 +31,7 @@ class StatsHandlerUnittest(unittest.TestCase):
     @mock.patch('vprof.stats_server.StatsServer')
     @mock.patch('vprof.stats_server.webbrowser.open')
     def testStartOpensBrowserWhenEnabled(self, open_mock, server_cls_mock):
+        server_cls_mock.return_value.server_port = 8080
         stats_server.start('127.0.0.1', 8080, {}, False, False)
         open_mock.assert_called_once_with('http://127.0.0.1:8080/')
         server_cls_mock.return_value.serve_forever.assert_called_once()

@@ -104,8 +104,8 @@ class Profiler {
             '<p><b>Line number:</b> ' + node[1] +'</p>' +
             '<p><b>Filename:</b> ' + node[0] +'</p>' +
             '<p><b>Cumulative time:</b> ' + node[3] +'s</p>' +
-            '<p><b>Number of calls:</b> ' + node[5] +'</p>' +
-            '<p><b>Cumulative calls:</b> ' + node[6] +'</p>' +
+            '<p><b>Number of calls:</b> ' + d3.format(',')(node[5]) + '</p>' +
+            '<p><b>Cumulative calls:</b> ' + d3.format(',')(node[6]) + '</p>' +
             '<p><b>Time per call:</b> ' + Number(node[7]).toFixed(6) +'s</p>');
     common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
@@ -133,8 +133,10 @@ class Profiler {
       .html('<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
             '<p><b>Total time:</b> ' +
             Number(this.data_.totalTime).toFixed(4) + 's</p>' +
-            '<p><b>Primitive calls:</b> ' + this.data_.primitiveCalls + '</p>' +
-            '<p><b>Total calls:</b> ' + this.data_.totalCalls + '</p>' +
+            '<p><b>Primitive calls:</b> ' +
+            d3.format(',')(this.data_.primitiveCalls) + '</p>' +
+            '<p><b>Total calls:</b> ' +
+            d3.format(',')(this.data_.totalCalls) + '</p>' +
             '<p><b>Timestamp:</b> ' + launchTime + '</p>' +
             color.getColorLegendHtml());
 

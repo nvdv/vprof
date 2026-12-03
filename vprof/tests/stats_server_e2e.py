@@ -14,22 +14,30 @@ _POLL_INTERVAL = 0.01
 
 class StatsServerEndToEndTest(unittest.TestCase):
 
-    def setUp(self):
-        self.profile_stats = {'p': {'totalTime': 0.25}}
+    @classmethod
+    def setUpClass(cls):
+        cls.profile_stats = {}
         handler = functools.partial(
-            stats_server.StatsHandler, self.profile_stats, debug_mode=False
+            stats_server.StatsHandler, cls.profile_stats, debug_mode=False
         )
-        self.server = stats_server.StatsServer((_HOST, 0), handler)
-        self.thread = threading.Thread(
-            target=self.server.serve_forever,
+        cls.server = stats_server.StatsServer((_HOST, 0), handler)
+        cls.thread = threading.Thread(
+            target=cls.server.serve_forever,
             kwargs={'poll_interval': _POLL_INTERVAL},
         )
-        self.thread.start()
+        cls.thread.start()
 
-    def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join(timeout=5)
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=5)
+
+    def setUp(self):
+        with self.server._profile_lock:
+            self.profile_stats.clear()
+            self.profile_stats.update({'p': {'totalTime': 0.25}})
+            self.server._cached_profile_bytes = None
 
     def _request(self, method, path, body=None, headers=None):
         conn = http.client.HTTPConnection(_HOST, self.server.server_port)

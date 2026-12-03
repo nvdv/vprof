@@ -229,7 +229,8 @@ class FlameGraph {
       .html('<p><b>Function name:</b> ' + funcName + '</p>' +
             '<p><b>Line number:</b> ' + node.stack[2] +'</p>' +
             '<p><b>Filename:</b> ' + filename +'</p>' +
-            '<p><b>Sample count:</b> ' + node.sampleCount + '</p>' +
+            '<p><b>Sample count:</b> ' + d3.format(',')(node.sampleCount) +
+            '</p>' +
             '<p><b>Percentage:</b> ' + percentage +'%</p>');
     common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
@@ -252,7 +253,8 @@ class FlameGraph {
       .html('<p><b>Object name:</b> ' + this.data_.objectName + '</p>' +
             '<p><b>Run time:</b> ' +
             Number(this.data_.runTime).toFixed(4) + ' s</p>' +
-            '<p><b>Total samples:</b> ' + this.data_.totalSamples + '</p>' +
+            '<p><b>Total samples:</b> ' +
+            d3.format(',')(this.data_.totalSamples) + '</p>' +
             '<p><b>Sample interval:</b> ' + this.data_.sampleInterval +
             ' s</p>' +
             '<p><b>Timestamp:</b> ' + launchTime + '</p>' +

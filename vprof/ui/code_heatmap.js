@@ -101,32 +101,39 @@ class CodeHeatmap {
 
     let renderedSources = [];
     for (let i = 0; i < this.data_.heatmaps.length; i++) {
-      renderedSources.push(this.renderCode_(this.data_.heatmaps[i]));
+      renderedSources.push(this.renderCode_(this.data_.heatmaps[i], i));
     }
 
-    let fileContainers = heatmapContainer.append('div')
+    heatmapContainer.append('div')
       .attr('class', 'heatmap-src-code')
       .append('text')
-      .html((d, i) => renderedSources[i].srcCode)
-      .nodes();
+      .html((d, i) => renderedSources[i].srcCode);
 
     let codeTooltip = pageContainer.append('div')
       .attr('class', 'content-tooltip content-tooltip-invisible');
 
-    codeContainer.selectAll('.heatmap-src-file')
-      .each((d, i) => {
-        d3.select(fileContainers[i]).selectAll('.heatmap-src-line-normal')
-          .each((_, j, nodes) => {
-            d3.select(nodes[j])
-              .on('mouseover', (event) => {
-                this.showCodeTooltip_(
-                  nodes[j], codeTooltip, renderedSources,
-                  i, j, this.data_.runTime, event);
-              })
-              .on('mouseout', () => {
-                this.hideCodeTooltip_(nodes[j], codeTooltip);
-              });
-          });
+    let lineSelector = '.heatmap-src-line-normal, .heatmap-src-line-highlight';
+    codeContainer
+      .on('mouseover', (event) => {
+        let lineEl = event.target && event.target.closest ?
+          event.target.closest(lineSelector) : null;
+        if (!lineEl || !lineEl.dataset) {
+          return;
+        }
+        let fileIdx = Number(lineEl.dataset.fileIdx);
+        let lineIdx = Number(lineEl.dataset.lineIdx);
+        this.showCodeTooltip_(
+          lineEl, codeTooltip, renderedSources,
+          fileIdx, lineIdx, this.data_.runTime, event);
+      })
+      .on('mouseout', (event) => {
+        let lineEl = event.target && event.target.closest ?
+          event.target.closest(lineSelector) : null;
+        if (!lineEl || (event.relatedTarget &&
+            lineEl.contains(event.relatedTarget))) {
+          return;
+        }
+        this.hideCodeTooltip_(lineEl, codeTooltip);
       });
 
     this.renderLegend_(pageContainer);
@@ -201,15 +208,18 @@ class CodeHeatmap {
   /**
    * Renders profiled sources.
    * @param {Object} stats - Source code and all code stats.
+   * @param {number} [fileIndex] - Index of source code file.
    * @returns {Object}
    */
-  renderCode_(stats) {
+  renderCode_(stats, fileIndex) {
     let outputCode = [], timeMap = {}, srcIndex = 0, countMap = {};
     for (let i = 0; i < stats.srcCode.length; i++) {
       if (stats.srcCode[i][0] === 'line') {
         let lineNumber = stats.srcCode[i][1], codeLine = stats.srcCode[i][2];
         outputCode.push(
-          this.formatSrcLine_(lineNumber, codeLine, stats.heatmap[lineNumber]));
+          this.formatSrcLine_(
+            lineNumber, codeLine, stats.heatmap[lineNumber],
+            fileIndex, srcIndex));
         timeMap[srcIndex] = stats.heatmap[lineNumber];
         countMap[srcIndex] = stats.executionCount[lineNumber];
         srcIndex++;
@@ -231,16 +241,21 @@ class CodeHeatmap {
    * @param {number} lineNumber - Line number in code browser.
    * @param {string} codeLine - Current line of source code.
    * @param {number} lineRuntime - Line runtime.
+   * @param {number} [fileIndex] - Index of source code file.
+   * @param {number} [lineIndex] - Index of line in file.
    * @returns {string}
    */
-  formatSrcLine_(lineNumber, codeLine, lineRuntime) {
+  formatSrcLine_(lineNumber, codeLine, lineRuntime, fileIndex, lineIndex) {
     let highlightedLine = hljs.highlight(
       codeLine, {language: 'python'}).value;
     let backgroundColor = lineRuntime ?
       this.lineHeatmapScale_(lineRuntime) : '';
+    let dataAttrs = (fileIndex !== undefined && lineIndex !== undefined) ?
+      " data-file-idx='" + fileIndex + "' data-line-idx='" + lineIndex + "'" :
+      '';
     return (
-      "<div class='heatmap-src-line-normal' style='background-color: " +
-          backgroundColor + "'>" +
+      "<div class='heatmap-src-line-normal'" + dataAttrs +
+          " style='background-color: " + backgroundColor + "'>" +
       "<div class='heatmap-src-line-number'>" + lineNumber + "</div>" +
       "<div class='heatmap-src-line-code'>" + highlightedLine + "</div>" +
       "</div>");

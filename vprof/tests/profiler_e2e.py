@@ -82,7 +82,7 @@ class ProfilerFunctionEndToEndTest(unittest.TestCase):
 
         def _func(arg1, arg2):
             result = arg1 + arg2
-            time.sleep(0.1)
+            time.sleep(0.01)
             return result
         self._func = _func
 

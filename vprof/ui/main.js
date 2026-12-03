@@ -187,7 +187,7 @@ function handleHelpDisplay(event, helpButton) {
 }
 
 /**
-  * Handles keyboard shortcut ('h') for toggling tab help.
+  * Handles keyboard shortcuts ('h' to toggle, 'Escape' to close) for tab help.
   * @param {any} event - Keyboard event.
   */
 function handleHelpKeydown(event) {
@@ -196,6 +196,10 @@ function handleHelpKeydown(event) {
   }
   if (event.key === 'h' || event.key === 'H') {
     toggleActiveHelp_();
+  } else if (event.key === 'Escape') {
+    d3.select('.active-tab .tabhelp')
+      .classed('active-tabhelp', false)
+      .classed('inactive-tabhelp', true);
   }
 }
 
