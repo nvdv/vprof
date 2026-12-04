@@ -80,34 +80,36 @@ class CliEndToEndTest(unittest.TestCase):
 
     def testRemoteModeReceivesRunnerPost(self):
         port = _find_free_port()
-        proc = subprocess.Popen(
+        with subprocess.Popen(
             [
                 sys.executable, '-m', 'vprof', '-r',
                 '-p', str(port), '-n',
             ],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        )
-        try:
-            _wait_for_server(port)
-
-            def _sample(a, b):
-                return sum(range(a, b))
-
-            res = runner.run(
-                _sample, 'p', args=(1, 1000), host='localhost', port=port
-            )
-            self.assertEqual(res, sum(range(1, 1000)))
-
-            with urllib.request.urlopen(
-                f'http://localhost:{port}/profile', timeout=2.0
-            ) as resp:
-                stats = json.loads(gzip.decompress(resp.read()).decode('utf-8'))
-            self.assertIn('p', stats)
-            self.assertGreater(stats['p']['totalCalls'], 0)
-        finally:
-            proc.terminate()
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        ) as proc:
             try:
-                proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
+                _wait_for_server(port)
+
+                def _sample(a, b):
+                    return sum(range(a, b))
+
+                res = runner.run(
+                    _sample, 'p', args=(1, 1000), host='localhost', port=port
+                )
+                self.assertEqual(res, sum(range(1, 1000)))
+
+                with urllib.request.urlopen(
+                    f'http://localhost:{port}/profile', timeout=2.0
+                ) as resp:
+                    stats = json.loads(
+                        gzip.decompress(resp.read()).decode('utf-8')
+                    )
+                self.assertIn('p', stats)
+                self.assertGreater(stats['p']['totalCalls'], 0)
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()

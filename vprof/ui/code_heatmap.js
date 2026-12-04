@@ -150,11 +150,12 @@ class CodeHeatmap {
     let percentage = totalTime ?
       Math.round(10000 * moduleTime / totalTime) / 100 : 0;
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
-      .html('<p><b>Time spent: </b>'+ moduleTime + ' s</p>' +
-            '<p><b>Total running time: </b>' + totalTime + ' s</p>' +
-            '<p><b>Percentage: </b>' + percentage + '%</p>')
-      .style('left', event.pageX + 'px')
-      .style('top', event.pageY + 'px');
+      .html('<p><b>Time spent: </b>' +
+            Number(moduleTime).toFixed(4) + ' s</p>' +
+            '<p><b>Total running time: </b>' +
+            Number(totalTime).toFixed(4) + ' s</p>' +
+            '<p><b>Percentage: </b>' + percentage + '%</p>');
+    common.positionTooltip(tooltip, event.pageX, event.pageY);
   }
 
   /**

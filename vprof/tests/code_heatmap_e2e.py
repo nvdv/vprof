@@ -21,11 +21,6 @@ _DUMMY_MODULE_SOURCELINES = [
     ['line', 3, '        return n'],
     ['line', 4, '    return dummy_fib(n - 1) + dummy_fib(n - 2)'],
     ['line', 5, '']]
-_MAIN_MODULE_SOURCELINES = [
-    ['line', 1, 'from test_pkg import dummy_module'],
-    ['line', 2, ''],
-    ['line', 3, 'dummy_module.dummy_fib(5)'],
-    ['line', 4, '']]
 _POLL_INTERVAL = 0.01
 
 
