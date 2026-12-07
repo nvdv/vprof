@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vprof"
-version = "0.38"
+version = "0.39"
 description = "Visual profiler for Python"
 readme = "README.md"
 license = "BSD-2-Clause"
