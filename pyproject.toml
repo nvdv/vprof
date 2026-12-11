@@ -61,8 +61,10 @@ target-version = "py310"
 exclude = ["vprof/tests/test_pkg"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "B", "I", "UP", "PL"]
-ignore = ["PLR2004"]
+select = ["E", "F", "W", "B", "I", "UP", "PL", "RUF100"]
+
+[tool.ruff.lint.per-file-ignores]
+"examples/**" = ["PLR2004"]
 
 [tool.ruff.lint.isort]
 force-single-line = true

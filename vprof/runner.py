@@ -142,7 +142,7 @@ def run(  # noqa: PLR0913, PLR0917
     return result
 
 
-def rprofile(  # noqa: PLR0913, PLR0917
+def rprofile(
         options: str,
         host: str | None = None,
         port: int | None = None,

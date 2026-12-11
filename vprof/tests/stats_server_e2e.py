@@ -148,7 +148,7 @@ class StatsServerEndToEndTest(unittest.TestCase):
                         headers={'Content-Length': str(len(body))},
                     )
                     self.assertEqual(status, 200)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 errors.append(exc)
 
         def reader():
@@ -158,7 +158,7 @@ class StatsServerEndToEndTest(unittest.TestCase):
                     self.assertEqual(status, 200)
                     parsed = json.loads(gzip.decompress(data).decode('utf-8'))
                     self.assertIn('p', parsed)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 errors.append(exc)
 
         threads = [
