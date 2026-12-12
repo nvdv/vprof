@@ -212,11 +212,14 @@ class MemoryProfiler(base_profiler.BaseProfiler):
         """Returns memory stats for a module."""
         target_modules = {self._run_object}
         try:
-            with open(self._run_object, 'rb') as srcfile,\
-                _CodeEventsTracker(target_modules) as prof:
+            with (
+                open(self._run_object, 'rb') as srcfile,
+                self._main_module_context() as globs,
+                _CodeEventsTracker(target_modules) as prof,
+            ):
                 code = compile(srcfile.read(), self._run_object, 'exec')
                 prof.compute_mem_overhead()
-                exec(code, self._globs, None)
+                exec(code, globs, None)
         except SystemExit:
             pass
         return prof, None

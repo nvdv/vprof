@@ -88,7 +88,8 @@ class Profiler(base_profiler.BaseProfiler):
         try:
             with open(self._run_object, 'rb') as srcfile:
                 code: Any = compile(srcfile.read(), self._run_object, 'exec')
-            prof.runctx(code, self._globs, self._globs)
+            with self._main_module_context() as globs:
+                prof.runctx(code, globs, globs)
         except SystemExit:
             pass
         prof_stats: Any = pstats.Stats(prof)

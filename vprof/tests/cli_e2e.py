@@ -67,6 +67,28 @@ class CliEndToEndTest(unittest.TestCase):
             self.assertIn('m', data)
             self.assertGreater(data['m']['totalEvents'], 0)
 
+    def testUnittestAutodiscoveryInProfiledModule(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            script_path = os.path.join(tmpdir, 'sample_test.py')
+            out_path = os.path.join(tmpdir, 'profile.json')
+            with open(script_path, 'w', encoding='utf-8') as f:
+                f.write(
+                    'import unittest\n'
+                    'class SampleTest(unittest.TestCase):\n'
+                    '    def test_ok(self):\n'
+                    '        self.assertEqual(1 + 1, 2)\n'
+                    'unittest.main()\n'
+                )
+            proc = subprocess.run(
+                [
+                    sys.executable, '-m', 'vprof', '-c', 'p',
+                    script_path, '-o', out_path,
+                ],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            self.assertIn('Ran 1 test', proc.stderr)
+
     def testInputFileVersionMismatchExitCode(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             bad_path = os.path.join(tmpdir, 'bad.json')

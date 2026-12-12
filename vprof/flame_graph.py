@@ -167,9 +167,12 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
         """Runs statistical profiler on a module."""
         with open(self._run_object, 'rb') as srcfile:
             code = compile(srcfile.read(), self._run_object, 'exec')
-        with _StatProfiler(base_frame=inspect.currentframe()) as prof:
+        with (
+            self._main_module_context() as globs,
+            _StatProfiler(base_frame=inspect.currentframe()) as prof,
+        ):
             try:
-                exec(code, self._globs, None)
+                exec(code, globs, None)
             except SystemExit:
                 pass
 

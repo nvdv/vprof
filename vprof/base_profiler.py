@@ -1,5 +1,6 @@
 """Base class of a profiler wrapper."""
 import asyncio
+import contextlib
 import fnmatch
 import inspect
 import multiprocessing
@@ -8,8 +9,10 @@ import pkgutil
 import shlex
 import sys
 import sysconfig
+import types
 import zlib
 from collections.abc import Callable
+from collections.abc import Generator
 from collections.abc import Mapping
 from types import CodeType
 from typing import Any
@@ -237,6 +240,21 @@ class BaseProfiler:
         sys.argv[:] = [self._run_object]
         if self._run_args:
             sys.argv += shlex.split(self._run_args)
+
+    @contextlib.contextmanager
+    def _main_module_context(self) -> Generator[dict[str, Any], None, None]:
+        """Installs a fresh __main__ module backed by self._globs."""
+        main_mod = types.ModuleType('__main__')
+        main_mod.__dict__.update(self._globs)
+        prev_main = sys.modules.get('__main__')
+        sys.modules['__main__'] = main_mod
+        try:
+            yield main_mod.__dict__
+        finally:
+            if prev_main is not None:
+                sys.modules['__main__'] = prev_main
+            else:
+                sys.modules.pop('__main__', None)
 
     def profile_package(self) -> Any:
         """Profiles package specified by filesystem path.

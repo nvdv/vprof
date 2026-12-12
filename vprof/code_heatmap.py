@@ -270,8 +270,11 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
             src_code = srcfile.read()
             code = compile(src_code, self._run_object, 'exec')
         try:
-            with _CodeHeatmapCalculator() as prof:
-                exec(code, self._globs, None)
+            with (
+                self._main_module_context() as globs,
+                _CodeHeatmapCalculator() as prof,
+            ):
+                exec(code, globs, None)
         except SystemExit:
             pass
 
