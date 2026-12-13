@@ -5,21 +5,36 @@
 'use strict';
 
 /**
- * Truncates string if length is greater than maxLength.
- * @param {string} s - Input string.
- * @param {number} maxLength - Length of the output string.
- * @param {boolean} front - Whether append ellipsis at the start or at the end
- *                          of the string.
+ * Shortens a filesystem path for display without breaking mid-segment.
+ * Strips site-packages / stdlib prefixes and trims deep user paths to trailing
+ * segments.
+ * @param {string} filePath - Raw path or pseudo-filename (e.g. '~', '<frozen>').
+ * @param {number} [maxSegments=3] - Max trailing segments for user paths.
  * @returns {string}
  */
-function shortenString(s, maxLength, front) {
-  if (s.length <= maxLength) {
-    return s;
+function shortenPath(filePath, maxSegments = 3) {
+  if (!filePath || filePath === '~' ||
+      (filePath.startsWith('<') && filePath.endsWith('>'))) {
+    return filePath;
   }
-  if (front) {
-    return '...' + s.slice(s.length - maxLength + 3);
+  let sep = filePath.includes('\\') && !filePath.includes('/') ? '\\' : '/';
+  let norm = filePath.replace(/\\/g, '/');
+
+  let pkgMatch = norm.match(/(?:^|\/)(?:site|dist)-packages\/(.+)$/);
+  if (pkgMatch) {
+    return pkgMatch[1].split('/').join(sep);
   }
-  return s.slice(0, maxLength - 3) + '...';
+  let stdlibMatch = norm.match(
+    /(?:^|\/)(?:lib\/python\d+\.\d+|Lib)\/(.+)$/);
+  if (stdlibMatch) {
+    return stdlibMatch[1].split('/').join(sep);
+  }
+
+  let parts = norm.split('/').filter(Boolean);
+  if (parts.length > maxSegments) {
+    return '\u2026' + sep + parts.slice(-maxSegments).join(sep);
+  }
+  return filePath;
 }
 
 /**
@@ -85,7 +100,7 @@ function formatFuncName(name) {
 module.exports = {
   'escapeHtml': escapeHtml,
   'formatFuncName': formatFuncName,
-  'shortenString': shortenString,
+  'shortenPath': shortenPath,
   'formatTimestamp': formatTimestamp,
   'positionTooltip': positionTooltip,
 };

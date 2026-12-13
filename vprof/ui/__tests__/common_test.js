@@ -5,13 +5,36 @@ const {describe, it} = require('node:test');
 const commonModule = require('../common.js');
 
 describe('Common module test suite', () => {
-  it('Check shortenString', () => {
+  it('Check shortenPath', () => {
+    assert.strictEqual(commonModule.shortenPath('~'), '~');
     assert.strictEqual(
-      commonModule.shortenString('foobar', 6, true), 'foobar');
+      commonModule.shortenPath('<frozen abc>'), '<frozen abc>');
+    assert.strictEqual(commonModule.shortenPath(''), '');
+
     assert.strictEqual(
-      commonModule.shortenString('foobarfoobar', 10, true), '...rfoobar');
+      commonModule.shortenPath(
+        '/tmp/uv/lib/python3.15/site-packages/jinja2/environment.py'),
+      'jinja2/environment.py');
     assert.strictEqual(
-      commonModule.shortenString('foobarfoobar', 10, false), 'foobarf...');
+      commonModule.shortenPath(
+        'C:\\venv\\Lib\\site-packages\\flask\\app.py'),
+      'flask\\app.py');
+
+    assert.strictEqual(
+      commonModule.shortenPath(
+        '/usr/local/cpython-3.15.2-macos/lib/python3.15/collections/__init__.py'
+      ),
+      'collections/__init__.py');
+    assert.strictEqual(
+      commonModule.shortenPath('C:\\Python315\\Lib\\json\\decoder.py'),
+      'json\\decoder.py');
+
+    assert.strictEqual(
+      commonModule.shortenPath('/Users/nv/code/vprof/examples/guestbook.py'),
+      '\u2026/vprof/examples/guestbook.py');
+    assert.strictEqual(
+      commonModule.shortenPath('examples/log_pipeline.py'),
+      'examples/log_pipeline.py');
   });
 
   it('Check positionTooltip flips when overflowing viewport', () => {

@@ -15,7 +15,6 @@ const d3 = require('d3');
  */
 class Profiler {
   constructor(parent, data) {
-    this.PATH_CHAR_COUNT = 70;
     this.HELP_MESSAGE = (
       '<p>&#8226; Hover over record to see detailed stats</p>');
 
@@ -76,7 +75,7 @@ class Profiler {
 
     records.append('td')
       .attr('class', 'profiler-record-filename')
-      .html((d) => common.shortenString(d[0], 70, true));
+      .text((d) => common.shortenPath(d[0]));
 
     records.append('td')
       .attr('class', 'profiler-record-lineno')
@@ -99,10 +98,11 @@ class Profiler {
       .classed('profiler-record-normal', false)
       .classed('profiler-record-highlight', true);
     let funcName = common.escapeHtml(node[2]);
+    let fileName = common.escapeHtml(node[0]);
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Function name:</b> ' + funcName + '</p>' +
             '<p><b>Line number:</b> ' + node[1] +'</p>' +
-            '<p><b>Filename:</b> ' + node[0] +'</p>' +
+            '<p><b>Filename:</b> ' + fileName +'</p>' +
             '<p><b>Cumulative time:</b> ' + node[3] +'s</p>' +
             '<p><b>Number of calls:</b> ' + d3.format(',')(node[5]) + '</p>' +
             '<p><b>Cumulative calls:</b> ' + d3.format(',')(node[6]) + '</p>' +
