@@ -72,13 +72,11 @@ Run `vprof -h` for all options. In the UI, click `?` (top-left) or press `h` for
 
 ## Development
 
-Requires Python 3.10+, `uv`, and Node.js / `npm` (source builds only; see `pyproject.toml` and `package.json`).
+Requires Python 3.10+, `uv`, and Node.js / `npm` to build from the source.
 
 ```sh
 uv sync && npm install && make build-ui
 ```
-
-`make build-ui` (`npm run build`) generates `vprof/ui/vprof_min.js` (required before running from source or running `make build`).
 
 ### Tests
 
