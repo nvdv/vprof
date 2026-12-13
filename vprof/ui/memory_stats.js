@@ -77,13 +77,21 @@ class MemoryChart {
     }
 
     this.yRange_ = d3.extent(this.data_.codeEvents, (d) => d[2]);
+    this.renderLegend_();
     let yMin = this.yRange_[0] || 0;
     let yMax = this.yRange_[1] || 0;
     let ySpan = yMax - yMin;
     let yPad = ySpan > 0 ?
       ySpan * this.Y_PADDING_RATIO : Math.max(yMax * 0.1, 1);
+    let yBottom = Math.max(0, yMin - yPad);
+    let legendHeight = (this.legend_ && this.legend_.node &&
+      this.legend_.node().offsetHeight) || 96;
+    let topReserve = Math.min(legendHeight + 16, this.GRAPH_HEIGHT * 0.35);
+    let usableHeight = Math.max(1, this.GRAPH_HEIGHT - topReserve);
+    let topPad = Math.max(
+      yPad, (yMax - yBottom) * (topReserve / usableHeight));
     this.yScale_ = d3.scaleLinear()
-      .domain([Math.max(0, yMin - yPad), yMax + yPad])
+      .domain([yBottom, yMax + topPad])
       .range([this.GRAPH_HEIGHT, 0])
       .nice();
     this.yAxis_ = d3.axisLeft()
@@ -117,7 +125,6 @@ class MemoryChart {
       .attr('class', 'content-tooltip content-tooltip-invisible');
 
     this.renderObjectsTable_();
-    this.renderLegend_();
     this.renderHelp_();
 
     canvas.append('rect')
