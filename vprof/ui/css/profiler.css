@@ -1,4 +1,5 @@
 .profiler-content {
+  box-sizing: border-box;
   display: flex;
   flex-direction: row;
   height: 100%;
@@ -16,6 +17,7 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
+  table-layout: fixed;
   width: 100%;
 }
 
@@ -28,7 +30,10 @@
   width: 14px;
 }
 
+.profiler-record-funcname,
 .profiler-record-filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -43,7 +48,8 @@
 }
 
 .profiler-record-table-wrapper {
-  height: 97%;
+  height: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
   width: 74%;
 }
@@ -52,6 +58,26 @@
   background: #eee8d5;
   color: #2c3539;
   font-weight: 600;
+}
+
+.profiler-record-table-header td:nth-child(1) {
+  width: 46px;
+}
+
+.profiler-record-table-header td:nth-child(2) {
+  width: 78px;
+}
+
+.profiler-record-table-header td:nth-child(3) {
+  width: 34%;
+}
+
+.profiler-record-table-header td:nth-child(5) {
+  width: 58px;
+}
+
+.profiler-record-table-header td:nth-child(6) {
+  width: 78px;
 }
 
 .profiler-record-normal {
