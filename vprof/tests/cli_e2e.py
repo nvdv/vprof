@@ -11,6 +11,9 @@ import unittest
 import urllib.error
 import urllib.request
 
+if sys.platform != 'win32':
+    import pty
+
 from vprof import __main__ as cli
 from vprof import runner
 
@@ -88,6 +91,33 @@ class CliEndToEndTest(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stderr)
             self.assertIn('Ran 1 test', proc.stderr)
+
+    @unittest.skipIf(sys.platform == 'win32', 'POSIX TTY test')
+    def testInteractiveTtyScriptProfiled(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            script_path = os.path.join(tmpdir, 'tty_check.py')
+            out_path = os.path.join(tmpdir, 'profile.json')
+            with open(script_path, 'w', encoding='utf-8') as f:
+                f.write(
+                    'import sys, termios\n'
+                    'assert sys.stdin.isatty()\n'
+                    'termios.tcgetattr(sys.stdin.fileno())\n'
+                )
+
+            master, slave = pty.openpty()
+            try:
+                proc = subprocess.run(
+                    [
+                        sys.executable, '-m', 'vprof', '-c', 'p',
+                        script_path, '-o', out_path,
+                    ],
+                    stdin=slave, capture_output=True, text=True, check=False,
+                )
+            finally:
+                os.close(slave)
+                os.close(master)
+
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
 
     def testInputFileVersionMismatchExitCode(self):
         with tempfile.TemporaryDirectory() as tmpdir:
