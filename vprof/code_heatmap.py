@@ -7,8 +7,6 @@ import runpy
 import sys
 import time
 from collections import defaultdict
-from collections import deque
-from collections.abc import Iterator
 from types import CodeType
 from types import FrameType
 from typing import Any
@@ -34,31 +32,41 @@ class _CodeHeatmapCalculator:
 
     def __init__(self) -> None:
         self.original_trace_function = sys.gettrace()
-        self.prev_lineno: int | None = None
-        self.prev_timestamp: float | None = None
-        self.prev_path: str | None = None
-        self.lines: deque[list[Any]] = deque()
+        self._prev_tables: tuple[dict[int, float], dict[int, int]] | None = None
+        self._prev_lineno: int = 0
+        self._prev_timestamp: float = 0.0
         self._ignored_internal_paths = {
             os.path.abspath(__file__),
             os.path.abspath(base_profiler.__file__),
         }
-        self._ignored_paths: dict[str, bool] = {}
+        self._path_tables: dict[
+            str, tuple[dict[int, float], dict[int, int]] | None
+        ] = {}
         self._tool_id: int | None = None
         self._disable: Any = None
-        self._execution_count: dict[str, dict[int, int]] = defaultdict(
-            lambda: defaultdict(int))
-        self._heatmap: dict[str, dict[int, float]] = defaultdict(
-            lambda: defaultdict(float))
+        self._execution_count: dict[str, dict[int, int]] = {}
+        self._heatmap: dict[str, dict[int, float]] = {}
 
-    def _is_ignored_path(self, module_path: str) -> bool:
-        ignored = self._ignored_paths.get(module_path)
-        if ignored is None:
-            ignored = (
-                check_standard_dir(module_path) or
-                os.path.abspath(module_path) in self._ignored_internal_paths
-            )
-            self._ignored_paths[module_path] = ignored
-        return ignored
+    def _resolve_path(
+            self, filename: str
+    ) -> tuple[dict[int, float], dict[int, int]] | None:
+        """Returns (heatmap, execution_count) tables for user files, or None."""
+        abspath = os.path.abspath(filename)
+        if (check_standard_dir(filename) or
+                abspath in self._ignored_internal_paths):
+            self._path_tables[filename] = None
+            return None
+        file_heatmap = self._heatmap.get(abspath)
+        if file_heatmap is None:
+            file_heatmap = defaultdict(float)
+            file_counts: dict[int, int] = defaultdict(int)
+            self._heatmap[abspath] = file_heatmap
+            self._execution_count[abspath] = file_counts
+        else:
+            file_counts = self._execution_count[abspath]
+        tables = (file_heatmap, file_counts)
+        self._path_tables[filename] = tables
+        return tables
 
     def __enter__(self) -> _CodeHeatmapCalculator:
         """Enables heatmap calculator."""
@@ -85,82 +93,64 @@ class _CodeHeatmapCalculator:
             self._tool_id = None
         else:
             sys.settrace(self.original_trace_function)
-        if self.prev_timestamp:
-            runtime = time.perf_counter() - self.prev_timestamp
-            self.lines.append([self.prev_path, self.prev_lineno, runtime])
+        prev = self._prev_tables
+        if prev is not None:
+            lineno = self._prev_lineno
+            prev[0][lineno] += time.perf_counter() - self._prev_timestamp
+            prev[1][lineno] += 1
+            self._prev_tables = None
 
     def _monitor_line(self, code: CodeType, line_number: int) -> Any:
         """Records line execution time via sys.monitoring (Python 3.12+)."""
         filename = code.co_filename
-        if self._is_ignored_path(filename):
-            return self._disable
+        tables = self._path_tables.get(filename)
+        if tables is None:
+            if filename in self._path_tables:
+                return self._disable
+            tables = self._resolve_path(filename)
+            if tables is None:
+                return self._disable
         now = time.perf_counter()
-        if self.prev_timestamp:
-            self.lines.append(
-                [self.prev_path, self.prev_lineno, now - self.prev_timestamp])
-        self.prev_lineno = line_number
-        self.prev_path = filename
-        self.prev_timestamp = now
+        prev = self._prev_tables
+        if prev is not None:
+            lineno = self._prev_lineno
+            prev[0][lineno] += now - self._prev_timestamp
+            prev[1][lineno] += 1
+        self._prev_tables = tables
+        self._prev_lineno = line_number
+        self._prev_timestamp = now
         return None
 
     def record_line(self, frame: FrameType, event: str, _arg: Any) -> Any:
         """Records line execution time."""
+        filename = frame.f_code.co_filename
+        tables = self._path_tables.get(filename)
+        if tables is None:
+            if filename in self._path_tables:
+                return None
+            tables = self._resolve_path(filename)
+            if tables is None:
+                return None
         if event == 'line':
-            if self.prev_timestamp:
-                runtime = time.perf_counter() - self.prev_timestamp
-                self.lines.append([self.prev_path, self.prev_lineno, runtime])
-            self.prev_lineno = frame.f_lineno
-            self.prev_path = frame.f_code.co_filename
-            self.prev_timestamp = time.perf_counter()
+            now = time.perf_counter()
+            prev = self._prev_tables
+            if prev is not None:
+                lineno = self._prev_lineno
+                prev[0][lineno] += now - self._prev_timestamp
+                prev[1][lineno] += 1
+            self._prev_tables = tables
+            self._prev_lineno = frame.f_lineno
+            self._prev_timestamp = now
         return self.record_line
-
-    @property
-    def lines_without_stdlib(self) -> Iterator[list[Any]]:
-        """Filters code from standard library from self.lines."""
-        prev_line: list[Any] | None = None
-        curr_frame = inspect.currentframe()
-        src_file = inspect.getsourcefile(curr_frame) if curr_frame else None
-        current_module_path = os.path.abspath(src_file or __file__)
-        path_cache: dict[str, tuple[str, bool]] = {}
-        for module_path, lineno, runtime in self.lines:
-            cached = path_cache.get(module_path)
-            if cached is None:
-                module_abspath = os.path.abspath(module_path)
-                is_ignored = (
-                    check_standard_dir(module_path) or
-                    module_abspath == current_module_path
-                )
-                cached = (module_abspath, is_ignored)
-                path_cache[module_path] = cached
-            module_abspath, is_ignored = cached
-            if not prev_line:
-                prev_line = [module_abspath, lineno, runtime]
-            elif not is_ignored:
-                yield prev_line
-                prev_line = [module_abspath, lineno, runtime]
-            else:
-                prev_line[2] += runtime
-        if prev_line is not None:
-            yield prev_line
-
-    def fill_heatmap(self) -> None:
-        """Fills code heatmap and execution count dictionaries."""
-        for module_path, lineno, runtime in self.lines_without_stdlib:
-            self._execution_count[module_path][lineno] += 1
-            self._heatmap[module_path][lineno] += runtime
 
     @property
     def heatmap(self) -> dict[str, dict[int, float]]:
         """Returns heatmap with absolute path names."""
-        if not self._heatmap:
-            self.fill_heatmap()
         return self._heatmap
 
     @property
     def execution_count(self) -> dict[str, dict[int, int]]:
         """Returns execution count map with absolute path names."""
-        if not self._execution_count:
-            self.fill_heatmap()
         return self._execution_count
 
 
@@ -310,7 +300,7 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
 
         src_file = inspect.getsourcefile(self._run_object) or ''
         filename = os.path.abspath(src_file)
-        heatmap = prof.heatmap[filename]
+        heatmap = prof.heatmap.get(filename, {})
         run_time = sum(time for time in heatmap.values())
         return {
             'objectName': self._object_name,
@@ -320,7 +310,7 @@ class CodeHeatmapProfiler(base_profiler.BaseProfiler):
             'heatmaps': [{
                 'name': self._object_name,
                 'heatmap': heatmap,
-                'executionCount': prof.execution_count[filename],
+                'executionCount': prof.execution_count.get(filename, {}),
                 'srcCode': source_lines,
                 'runTime': run_time
             }]
