@@ -118,7 +118,7 @@ class _CodeHeatmapCalculator:
             sys.monitoring.register_callback(
                 tool_id, events.PY_YIELD, self._monitor_exit)
             sys.monitoring.register_callback(
-                tool_id, events.PY_UNWIND, self._monitor_exit)
+                tool_id, events.PY_UNWIND, self._monitor_unwind)
             sys.monitoring.set_events(
                 tool_id,
                 events.PY_START | events.PY_RESUME | events.LINE |
@@ -170,12 +170,19 @@ class _CodeHeatmapCalculator:
     def _monitor_exit(
             self, code: CodeType, _offset: int, _value: Any
     ) -> Any:
-        """Restores caller line on return/yield/unwind (Python 3.12+)."""
+        """Restores caller line on return/yield (Python 3.12+)."""
         tables = self._get_tables(code.co_filename)
         if tables is None:
             return self._disable
         self._exit_frame()
         return None
+
+    def _monitor_unwind(
+            self, code: CodeType, _offset: int, _exception: Any
+    ) -> None:
+        """Restores caller line on exception unwind (Python 3.12+)."""
+        if self._get_tables(code.co_filename) is not None:
+            self._exit_frame()
 
     def record_line(self, frame: FrameType, event: str, _arg: Any) -> Any:
         """Records line execution time."""

@@ -182,6 +182,11 @@ class CodeHeatmapCalculatorUnittest(unittest.TestCase):
         self.assertLess(calc.heatmap[this_file][fast_line], 0.02)
         self.assertGreater(calc.heatmap[this_file][slow_line], 0.03)
 
+    def testMonitorUnwindNeverReturnsDisable(self):
+        bar_code = types.SimpleNamespace(co_filename='site-packages/bar.py')
+        self.assertIsNone(
+            self._calc._monitor_unwind(bar_code, 0, KeyError()))
+
 
 class CodeHeatmapProfileUnitTest(unittest.TestCase):
     def setUp(self):
