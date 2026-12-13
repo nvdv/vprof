@@ -1,6 +1,8 @@
 """Unit tests for code heatmap module."""
 import os
+import types
 import unittest
+from unittest import mock
 
 from vprof import base_profiler
 from vprof import code_heatmap
@@ -42,30 +44,101 @@ class CheckStandardDirUnittest(unittest.TestCase):
 
 class CodeHeatmapCalculatorUnittest(unittest.TestCase):
     def setUp(self):
-        self._calc = object.__new__(code_heatmap._CodeHeatmapCalculator)
+        self._calc = code_heatmap._CodeHeatmapCalculator()
+        self._calc._disable = object()
 
-    def testLinesWithoutStdlib(self):
-        self._calc.lines = [
-            ['foo.py', 1, 0.5],
-            ['foo.py', 2, 0.6],
-            ['site-packages/bar.py', 1, 0.4],
-            ['foo.py', 3, 0.1],
-            ['site-packages/baz.py', 1, 0.25],
-            ['site-packages/baz.py', 2, 0.11],
-            ['site-packages/baz.py', 3, 0.33],
-            ['foo.py', 4, 0.77],
-        ]
-        result = list(self._calc.lines_without_stdlib)
-        basename_result = [
-            [os.path.basename(abspath), lineno, runtime]
-            for abspath, lineno, runtime in result]
-        self.assertListEqual(
-            basename_result,
-            [['foo.py', 1, 0.5],
-             ['foo.py', 2, 1.0],
-             ['foo.py', 3, 0.79],
-             ['foo.py', 4, 0.77]]
+    def testMonitorLineFoldsStdlibAndAggregates(self):
+        foo_code = types.SimpleNamespace(co_filename='foo.py')
+        bar_code = types.SimpleNamespace(co_filename='site-packages/bar.py')
+        baz_code = types.SimpleNamespace(co_filename='site-packages/baz.py')
+        timestamps = [0.0, 0.5, 1.5, 2.29, 3.06, 3.26]
+
+        with mock.patch('vprof.code_heatmap.time.perf_counter',
+                        side_effect=timestamps):
+            self.assertIsNone(self._calc._monitor_line(foo_code, 1))
+            self.assertIsNone(self._calc._monitor_line(foo_code, 2))
+            self.assertIs(
+                self._calc._monitor_line(bar_code, 1), self._calc._disable)
+            self.assertIsNone(self._calc._monitor_line(foo_code, 3))
+            self.assertIs(
+                self._calc._monitor_line(baz_code, 1), self._calc._disable)
+            self.assertIs(
+                self._calc._monitor_line(baz_code, 2), self._calc._disable)
+            self.assertIs(
+                self._calc._monitor_line(baz_code, 3), self._calc._disable)
+            self.assertIsNone(self._calc._monitor_line(foo_code, 4))
+            self.assertIsNone(self._calc._monitor_line(foo_code, 2))
+            self._calc.__exit__(None, None, None)
+
+        foo_abs = os.path.abspath('foo.py')
+        self.assertEqual(set(self._calc.heatmap), {foo_abs})
+        self.assertDictEqual(
+            self._calc.execution_count[foo_abs],
+            {1: 1, 2: 2, 3: 1, 4: 1},
         )
+        expected_times = {1: 0.5, 2: 1.2, 3: 0.79, 4: 0.77}
+        for lineno, expected in expected_times.items():
+            self.assertAlmostEqual(
+                self._calc.heatmap[foo_abs][lineno], expected)
+
+    def testRecordLineFoldsStdlibAndAggregates(self):
+        def foo_frame(lineno):
+            return types.SimpleNamespace(
+                f_lineno=lineno,
+                f_code=types.SimpleNamespace(co_filename='foo.py'),
+            )
+        bar_frame = types.SimpleNamespace(
+            f_lineno=1,
+            f_code=types.SimpleNamespace(co_filename='site-packages/bar.py'),
+        )
+        baz_frame = types.SimpleNamespace(
+            f_lineno=1,
+            f_code=types.SimpleNamespace(co_filename='site-packages/baz.py'),
+        )
+        timestamps = [0.0, 0.5, 1.5, 2.29, 3.06, 3.26]
+
+        with mock.patch('vprof.code_heatmap.time.perf_counter',
+                        side_effect=timestamps):
+            self.assertEqual(
+                self._calc.record_line(foo_frame(1), 'call', None),
+                self._calc.record_line,
+            )
+            self.assertEqual(
+                self._calc.record_line(foo_frame(1), 'line', None),
+                self._calc.record_line,
+            )
+            self.assertEqual(
+                self._calc.record_line(foo_frame(2), 'line', None),
+                self._calc.record_line,
+            )
+            self.assertIsNone(
+                self._calc.record_line(bar_frame, 'call', None))
+            self.assertEqual(
+                self._calc.record_line(foo_frame(3), 'line', None),
+                self._calc.record_line,
+            )
+            self.assertIsNone(
+                self._calc.record_line(baz_frame, 'line', None))
+            self.assertEqual(
+                self._calc.record_line(foo_frame(4), 'line', None),
+                self._calc.record_line,
+            )
+            self.assertEqual(
+                self._calc.record_line(foo_frame(2), 'line', None),
+                self._calc.record_line,
+            )
+            self._calc.__exit__(None, None, None)
+
+        foo_abs = os.path.abspath('foo.py')
+        self.assertEqual(set(self._calc.heatmap), {foo_abs})
+        self.assertDictEqual(
+            self._calc.execution_count[foo_abs],
+            {1: 1, 2: 2, 3: 1, 4: 1},
+        )
+        expected_times = {1: 0.5, 2: 1.2, 3: 0.79, 4: 0.77}
+        for lineno, expected in expected_times.items():
+            self.assertAlmostEqual(
+                self._calc.heatmap[foo_abs][lineno], expected)
 
 
 class CodeHeatmapProfileUnitTest(unittest.TestCase):
