@@ -1,6 +1,4 @@
 """Code heatmap module."""
-from __future__ import annotations
-
 import inspect
 import os
 import runpy
@@ -10,6 +8,7 @@ from collections import defaultdict
 from types import CodeType
 from types import FrameType
 from typing import Any
+from typing import Self
 
 from vprof import base_profiler
 from vprof import stats_types
@@ -68,7 +67,7 @@ class _CodeHeatmapCalculator:
         self._path_tables[filename] = tables
         return tables
 
-    def __enter__(self) -> _CodeHeatmapCalculator:
+    def __enter__(self) -> Self:
         """Enables heatmap calculator."""
         if sys.version_info >= (3, 12):
             tool_id = sys.monitoring.PROFILER_ID
@@ -79,7 +78,7 @@ class _CodeHeatmapCalculator:
             self._disable = sys.monitoring.DISABLE
             self._tool_id = tool_id
         else:
-            # Fallback to sys.settrace is required for Python 3.10-3.11.
+            # Fallback to sys.settrace is required for Python 3.11.
             sys.settrace(self.record_line)
         return self
 

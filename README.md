@@ -4,7 +4,7 @@
 
 `vprof` is a Python package providing rich and interactive visualizations for
 various Python program characteristics such as running time and memory usage.
-It supports Python 3.10+ and is distributed under the BSD 2-Clause license.
+It supports Python 3.11+ and is distributed under the BSD 2-Clause license.
 
 ![vprof](https://raw.githubusercontent.com/nvdv/vprof/main/docs/vprof.gif)
 
@@ -72,7 +72,7 @@ Run `vprof -h` for all options. In the UI, click `?` (top-left) or press `h` for
 
 ## Development
 
-Requires Python 3.10+, `uv`, and Node.js / `npm` to build from the source.
+Requires Python 3.11+, `uv`, and Node.js / `npm` to build from the source.
 
 ```sh
 uv sync && npm install && make build-ui

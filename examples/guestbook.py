@@ -141,7 +141,7 @@ def seed_sample_entries(db, count=SEED_ENTRY_COUNT):
     """Populates the database with deterministic sample guestbook entries."""
     rng = random.Random(42)
     base_time = datetime.datetime(
-        2026, 11, 30, 12, 0, tzinfo=datetime.timezone.utc
+        2026, 11, 30, 12, 0, tzinfo=datetime.UTC
     )
     rows = []
     for i in range(count):
@@ -284,7 +284,7 @@ def compute_activity_summary(entries):
 
 def build_guestbook_view(rows):
     """Builds the full view model for the guestbook landing page."""
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
     entries = [prepare_entry_view(row, now) for row in rows]
     return {
         'entries': entries,
@@ -337,7 +337,7 @@ def add_entry():
         flask.request.form.get('message', ''),
     )
     tags = ','.join(extract_tags(message))
-    created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    created_at = datetime.datetime.now(datetime.UTC).isoformat()
     flask.g.db.execute(
         'INSERT INTO entry (name, email, message, tags, created_at) '
         'VALUES (?, ?, ?, ?, ?)',

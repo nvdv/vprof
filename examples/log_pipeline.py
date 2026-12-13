@@ -99,7 +99,7 @@ def format_log_event(
 def generate_access_logs(num_lines: int = 15_000) -> list[str]:
     """Generates a deterministic stream of structured HTTP access logs."""
     rng = random.Random(42)
-    t0 = datetime.datetime(2026, 11, 30, 8, 0, tzinfo=datetime.timezone.utc)
+    t0 = datetime.datetime(2026, 11, 30, 8, 0, tzinfo=datetime.UTC)
     return [format_log_event(t0, i, rng) for i in range(num_lines)]
 
 
