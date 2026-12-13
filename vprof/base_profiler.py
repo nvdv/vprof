@@ -106,6 +106,33 @@ def get_code_name(code: CodeType) -> str:
     return code.co_name
 
 
+def _get_stdin_tty() -> str | None:
+    """Returns the TTY device path for stdin on POSIX, if any."""
+    if sys.platform == 'win32' or sys.stdin is None:
+        return None
+    try:
+        if sys.stdin.isatty():
+            return os.ttyname(sys.stdin.fileno())
+    except (AttributeError, OSError, ValueError):
+        return None
+    return None
+
+
+def _attach_stdin_tty(tty_path: str) -> None:
+    """Re-attaches fd 0 and sys.stdin to tty_path in a child process."""
+    try:
+        tty_fd = os.open(tty_path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.dup2(tty_fd, 0)
+    finally:
+        if tty_fd != 0:
+            os.close(tty_fd)
+    encoding = getattr(sys.stdin, 'encoding', None) or 'utf-8'
+    sys.stdin = open(0, encoding=encoding, closefd=False)
+
+
 class ProcessWithException(multiprocessing.Process):
     """Process subclass that propagates exceptions to parent process.
 
@@ -122,9 +149,12 @@ class ProcessWithException(multiprocessing.Process):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.parent_conn, self.child_conn = multiprocessing.Pipe()
+        self._stdin_tty = _get_stdin_tty()
 
     def run(self) -> None:
         self.parent_conn.close()
+        if self._stdin_tty is not None:
+            _attach_stdin_tty(self._stdin_tty)
         try:
             output = self._target(*self._args, **self._kwargs)
             self.child_conn.send((output, None))
