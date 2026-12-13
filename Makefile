@@ -17,7 +17,8 @@ lint-js:
 lint: lint-py lint-js
 
 typecheck-py:
-	uv run ty check vprof examples
+	uv run ty check --python-version 3.11 vprof examples
+	uv run ty check --python-version 3.12 vprof examples
 
 typecheck-js:
 	npm run typecheck

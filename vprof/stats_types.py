@@ -8,7 +8,7 @@ from typing import Literal
 from typing import TypedDict
 
 
-class CodeOrigin(str, enum.Enum):
+class CodeOrigin(enum.StrEnum):
     """Origin category for a profiled function or module."""
 
     USER = 'user'

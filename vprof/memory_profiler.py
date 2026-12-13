@@ -1,6 +1,4 @@
 """Memory profiler module."""
-from __future__ import annotations
-
 import gc
 import inspect
 import operator
@@ -14,6 +12,7 @@ from collections.abc import Iterable
 from types import CodeType
 from types import FrameType
 from typing import Any
+from typing import Self
 
 import psutil
 
@@ -101,7 +100,7 @@ class _CodeEventsTracker:
         self._tool_id: int | None = None
         self._disable: Any = None
 
-    def __enter__(self) -> _CodeEventsTracker:
+    def __enter__(self) -> Self:
         """Enables events tracker."""
         if sys.version_info >= (3, 12):
             tool_id = sys.monitoring.PROFILER_ID
@@ -112,7 +111,7 @@ class _CodeEventsTracker:
             self._disable = sys.monitoring.DISABLE
             self._tool_id = tool_id
         else:
-            # Fallback to sys.settrace is required for Python 3.10-3.11.
+            # Fallback to sys.settrace is required for Python 3.11.
             sys.settrace(self._trace_memory_usage)
         return self
 
@@ -133,7 +132,7 @@ class _CodeEventsTracker:
             return self._disable
         self._events_list.append(
             (line_number, self._process.memory_info().rss,
-             base_profiler.get_code_name(code), code.co_filename))
+             code.co_qualname, code.co_filename))
         return None
 
     def _trace_memory_usage(
@@ -146,7 +145,7 @@ class _CodeEventsTracker:
         if event == 'line':
             self._events_list.append(
                 (frame.f_lineno, self._process.memory_info().rss,
-                 base_profiler.get_code_name(code), code.co_filename))
+                 code.co_qualname, code.co_filename))
         return self._trace_memory_usage
 
     @property

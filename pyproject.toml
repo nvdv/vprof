@@ -21,7 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Software Development",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "psutil>=5.9.0",
 ]
@@ -57,7 +57,7 @@ vprof = [
 
 [tool.ruff]
 line-length = 80
-target-version = "py310"
+target-version = "py311"
 exclude = ["vprof/tests/test_pkg"]
 
 [tool.ruff.lint]

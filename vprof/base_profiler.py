@@ -14,7 +14,6 @@ import zlib
 from collections.abc import Callable
 from collections.abc import Generator
 from collections.abc import Mapping
-from types import CodeType
 from typing import Any
 
 from vprof import stats_types
@@ -93,17 +92,6 @@ def get_pkg_module_names(package_path: str) -> set[str]:
 def hash_name(name: str) -> int:
     """Computes hash of the name."""
     return zlib.crc32(name.encode('utf-8'))
-
-
-def get_code_name(code: CodeType) -> str:
-    """Returns qualified name of a code object.
-
-    Fallback to co_name is required for Python 3.10 (co_qualname was added
-    in Python 3.11).
-    """
-    if sys.version_info >= (3, 11):
-        return code.co_qualname
-    return code.co_name
 
 
 def _get_stdin_tty() -> str | None:

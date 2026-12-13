@@ -3,7 +3,6 @@ import unittest
 from collections import deque
 from unittest import mock
 
-from vprof import base_profiler
 from vprof import memory_profiler
 
 
@@ -48,7 +47,7 @@ class CodeEventsTrackerUnittest(unittest.TestCase):
         self.assertEqual(
             self._tracker._events_list,
             deque((f.f_lineno, curr_memory,
-                   base_profiler.get_code_name(f.f_code),
+                   f.f_code.co_qualname,
                    f.f_code.co_filename) for f in frames))
 
     def testCodeEvents_NoDuplicates(self):

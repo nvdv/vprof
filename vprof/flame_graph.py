@@ -1,6 +1,4 @@
 """Flame graph module."""
-from __future__ import annotations
-
 import asyncio
 import inspect
 import runpy
@@ -10,6 +8,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from types import FrameType
 from typing import Any
+from typing import Self
 
 from vprof import base_profiler
 from vprof import stats_types
@@ -30,7 +29,7 @@ class _StatProfiler:
         self.base_frame: FrameType | None = base_frame
         self.run_time: float = 0.0
 
-    def __enter__(self) -> _StatProfiler:
+    def __enter__(self) -> Self:
         """Enables statistical profiler."""
         signal.signal(signal.SIGPROF, self.sample)
         signal.setitimer(signal.ITIMER_PROF, _SAMPLE_INTERVAL)
@@ -54,7 +53,7 @@ class _StatProfiler:
         while frame and frame != self.base_frame:
             code = frame.f_code
             stack.append((
-                base_profiler.get_code_name(code),
+                code.co_qualname,
                 code.co_filename,
                 code.co_firstlineno))
             frame = frame.f_back
