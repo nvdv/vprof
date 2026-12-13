@@ -1,5 +1,6 @@
 """Unit tests for code heatmap module."""
 import os
+import time
 import types
 import unittest
 from unittest import mock
@@ -95,7 +96,7 @@ class CodeHeatmapCalculatorUnittest(unittest.TestCase):
             f_lineno=1,
             f_code=types.SimpleNamespace(co_filename='site-packages/baz.py'),
         )
-        timestamps = [0.0, 0.5, 1.5, 2.29, 3.06, 3.26]
+        timestamps = [0.0, 0.0, 0.5, 1.5, 2.29, 3.06, 3.26]
 
         with mock.patch('vprof.code_heatmap.time.perf_counter',
                         side_effect=timestamps):
@@ -139,6 +140,52 @@ class CodeHeatmapCalculatorUnittest(unittest.TestCase):
         for lineno, expected in expected_times.items():
             self.assertAlmostEqual(
                 self._calc.heatmap[foo_abs][lineno], expected)
+
+    def testRecordLineCreditsPostReturnTimeToCaller(self):
+        def foo_frame(lineno):
+            return types.SimpleNamespace(
+                f_lineno=lineno,
+                f_code=types.SimpleNamespace(co_filename='foo.py'),
+            )
+
+        timestamps = [0.0, 0.0, 0.01, 0.02, 0.03, 1.03]
+        with mock.patch('vprof.code_heatmap.time.perf_counter',
+                        side_effect=timestamps):
+            self._calc.record_line(foo_frame(10), 'call', None)
+            self._calc.record_line(foo_frame(10), 'line', None)
+            self._calc.record_line(foo_frame(4), 'call', None)
+            self._calc.record_line(foo_frame(4), 'line', None)
+            self._calc.record_line(foo_frame(4), 'return', None)
+            self._calc.__exit__(None, None, None)
+
+        foo_abs = os.path.abspath('foo.py')
+        self.assertDictEqual(
+            self._calc.execution_count[foo_abs], {4: 1, 10: 1})
+        self.assertAlmostEqual(self._calc.heatmap[foo_abs][4], 0.01)
+        self.assertAlmostEqual(self._calc.heatmap[foo_abs][10], 1.01)
+
+    def testPostReturnTimeCreditedToCallerLine(self):
+        def fast():
+            return 0.05
+
+        def slow():
+            return time.sleep(fast())
+
+        with code_heatmap._CodeHeatmapCalculator() as calc:
+            slow()
+
+        this_file = os.path.abspath(__file__)
+        fast_line = fast.__code__.co_firstlineno + 1
+        slow_line = slow.__code__.co_firstlineno + 1
+        self.assertEqual(calc.execution_count[this_file][fast_line], 1)
+        self.assertEqual(calc.execution_count[this_file][slow_line], 1)
+        self.assertLess(calc.heatmap[this_file][fast_line], 0.02)
+        self.assertGreater(calc.heatmap[this_file][slow_line], 0.03)
+
+    def testMonitorUnwindNeverReturnsDisable(self):
+        bar_code = types.SimpleNamespace(co_filename='site-packages/bar.py')
+        self.assertIsNone(
+            self._calc._monitor_unwind(bar_code, 0, KeyError()))
 
 
 class CodeHeatmapProfileUnitTest(unittest.TestCase):

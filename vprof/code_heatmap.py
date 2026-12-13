@@ -13,6 +13,8 @@ from typing import Self
 from vprof import base_profiler
 from vprof import stats_types
 
+_PathTables = tuple[dict[int, float], dict[int, int]]
+
 
 def check_standard_dir(module_path: str) -> bool:
     """Checks whether path belongs to standard library or installed modules."""
@@ -31,24 +33,21 @@ class _CodeHeatmapCalculator:
 
     def __init__(self) -> None:
         self.original_trace_function = sys.gettrace()
-        self._prev_tables: tuple[dict[int, float], dict[int, int]] | None = None
-        self._prev_lineno: int = 0
+        self._cur_tables: _PathTables | None = None
+        self._cur_lineno: int = 0
         self._prev_timestamp: float = 0.0
+        self._caller_stack: list[tuple[_PathTables | None, int]] = []
         self._ignored_internal_paths = {
             os.path.abspath(__file__),
             os.path.abspath(base_profiler.__file__),
         }
-        self._path_tables: dict[
-            str, tuple[dict[int, float], dict[int, int]] | None
-        ] = {}
+        self._path_tables: dict[str, _PathTables | None] = {}
         self._tool_id: int | None = None
         self._disable: Any = None
         self._execution_count: dict[str, dict[int, int]] = {}
         self._heatmap: dict[str, dict[int, float]] = {}
 
-    def _resolve_path(
-            self, filename: str
-    ) -> tuple[dict[int, float], dict[int, int]] | None:
+    def _resolve_path(self, filename: str) -> _PathTables | None:
         """Returns (heatmap, execution_count) tables for user files, or None."""
         abspath = os.path.abspath(filename)
         if (check_standard_dir(filename) or
@@ -67,14 +66,64 @@ class _CodeHeatmapCalculator:
         self._path_tables[filename] = tables
         return tables
 
+    def _get_tables(self, filename: str) -> _PathTables | None:
+        tables = self._path_tables.get(filename)
+        if tables is None and filename not in self._path_tables:
+            return self._resolve_path(filename)
+        return tables
+
+    def _credit_current(self, now: float) -> None:
+        if self._cur_tables is not None and self._cur_lineno:
+            self._cur_tables[0][self._cur_lineno] += now - self._prev_timestamp
+
+    def _enter_frame(self, tables: _PathTables) -> None:
+        now = time.perf_counter()
+        self._credit_current(now)
+        self._caller_stack.append((self._cur_tables, self._cur_lineno))
+        self._cur_tables = tables
+        self._cur_lineno = 0
+        self._prev_timestamp = now
+
+    def _enter_line(self, tables: _PathTables, line_number: int) -> None:
+        now = time.perf_counter()
+        self._credit_current(now)
+        self._cur_tables = tables
+        self._cur_lineno = line_number
+        tables[1][line_number] += 1
+        self._prev_timestamp = now
+
+    def _exit_frame(self) -> None:
+        now = time.perf_counter()
+        self._credit_current(now)
+        if self._caller_stack:
+            self._cur_tables, self._cur_lineno = self._caller_stack.pop()
+        else:
+            self._cur_tables, self._cur_lineno = None, 0
+        self._prev_timestamp = now
+
     def __enter__(self) -> Self:
         """Enables heatmap calculator."""
         if sys.version_info >= (3, 12):
             tool_id = sys.monitoring.PROFILER_ID
+            events = sys.monitoring.events
             sys.monitoring.use_tool_id(tool_id, 'vprof_heatmap')
             sys.monitoring.register_callback(
-                tool_id, sys.monitoring.events.LINE, self._monitor_line)
-            sys.monitoring.set_events(tool_id, sys.monitoring.events.LINE)
+                tool_id, events.PY_START, self._monitor_enter)
+            sys.monitoring.register_callback(
+                tool_id, events.PY_RESUME, self._monitor_enter)
+            sys.monitoring.register_callback(
+                tool_id, events.LINE, self._monitor_line)
+            sys.monitoring.register_callback(
+                tool_id, events.PY_RETURN, self._monitor_exit)
+            sys.monitoring.register_callback(
+                tool_id, events.PY_YIELD, self._monitor_exit)
+            sys.monitoring.register_callback(
+                tool_id, events.PY_UNWIND, self._monitor_unwind)
+            sys.monitoring.set_events(
+                tool_id,
+                events.PY_START | events.PY_RESUME | events.LINE |
+                events.PY_RETURN | events.PY_YIELD | events.PY_UNWIND,
+            )
             self._disable = sys.monitoring.DISABLE
             self._tool_id = tool_id
         else:
@@ -85,61 +134,67 @@ class _CodeHeatmapCalculator:
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tbf: Any) -> None:
         """Disables heatmap calculator."""
         if sys.version_info >= (3, 12) and self._tool_id is not None:
+            events = sys.monitoring.events
             sys.monitoring.set_events(self._tool_id, 0)
-            sys.monitoring.register_callback(
-                self._tool_id, sys.monitoring.events.LINE, None)
+            for event_type in (
+                events.PY_START, events.PY_RESUME, events.LINE,
+                events.PY_RETURN, events.PY_YIELD, events.PY_UNWIND,
+            ):
+                sys.monitoring.register_callback(
+                    self._tool_id, event_type, None)
             sys.monitoring.free_tool_id(self._tool_id)
             self._tool_id = None
         else:
             sys.settrace(self.original_trace_function)
-        prev = self._prev_tables
-        if prev is not None:
-            lineno = self._prev_lineno
-            prev[0][lineno] += time.perf_counter() - self._prev_timestamp
-            prev[1][lineno] += 1
-            self._prev_tables = None
+        self._credit_current(time.perf_counter())
+        self._cur_tables = None
+        self._cur_lineno = 0
+        self._caller_stack.clear()
+
+    def _monitor_enter(self, code: CodeType, _offset: int) -> Any:
+        """Tracks frame entry via sys.monitoring (Python 3.12+)."""
+        tables = self._get_tables(code.co_filename)
+        if tables is None:
+            return self._disable
+        self._enter_frame(tables)
+        return None
 
     def _monitor_line(self, code: CodeType, line_number: int) -> Any:
         """Records line execution time via sys.monitoring (Python 3.12+)."""
-        filename = code.co_filename
-        tables = self._path_tables.get(filename)
+        tables = self._get_tables(code.co_filename)
         if tables is None:
-            if filename in self._path_tables:
-                return self._disable
-            tables = self._resolve_path(filename)
-            if tables is None:
-                return self._disable
-        now = time.perf_counter()
-        prev = self._prev_tables
-        if prev is not None:
-            lineno = self._prev_lineno
-            prev[0][lineno] += now - self._prev_timestamp
-            prev[1][lineno] += 1
-        self._prev_tables = tables
-        self._prev_lineno = line_number
-        self._prev_timestamp = now
+            return self._disable
+        self._enter_line(tables, line_number)
         return None
+
+    def _monitor_exit(
+            self, code: CodeType, _offset: int, _value: Any
+    ) -> Any:
+        """Restores caller line on return/yield (Python 3.12+)."""
+        tables = self._get_tables(code.co_filename)
+        if tables is None:
+            return self._disable
+        self._exit_frame()
+        return None
+
+    def _monitor_unwind(
+            self, code: CodeType, _offset: int, _exception: Any
+    ) -> None:
+        """Restores caller line on exception unwind (Python 3.12+)."""
+        if self._get_tables(code.co_filename) is not None:
+            self._exit_frame()
 
     def record_line(self, frame: FrameType, event: str, _arg: Any) -> Any:
         """Records line execution time."""
-        filename = frame.f_code.co_filename
-        tables = self._path_tables.get(filename)
+        tables = self._get_tables(frame.f_code.co_filename)
         if tables is None:
-            if filename in self._path_tables:
-                return None
-            tables = self._resolve_path(filename)
-            if tables is None:
-                return None
-        if event == 'line':
-            now = time.perf_counter()
-            prev = self._prev_tables
-            if prev is not None:
-                lineno = self._prev_lineno
-                prev[0][lineno] += now - self._prev_timestamp
-                prev[1][lineno] += 1
-            self._prev_tables = tables
-            self._prev_lineno = frame.f_lineno
-            self._prev_timestamp = now
+            return None
+        if event == 'call':
+            self._enter_frame(tables)
+        elif event == 'line':
+            self._enter_line(tables, frame.f_lineno)
+        elif event == 'return':
+            self._exit_frame()
         return self.record_line
 
     @property
