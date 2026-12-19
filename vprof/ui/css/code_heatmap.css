@@ -5,6 +5,8 @@
 }
 
 .heatmap-module-list {
+  box-sizing: border-box;
+  overflow-y: auto;
   padding: 6px 8px 6px 10px;
   width: 22%;
 }
@@ -94,6 +96,102 @@
 .heatmap-src-line-code {
   display: table-cell;
   padding: 0 8px;
+}
+
+.heatmap-src-line-selected {
+  box-shadow: inset 4px 0 0 #268bd2, inset 0 0 0 2px #268bd2;
+  position: relative;
+  z-index: 1;
+}
+
+.heatmap-src-line-selected .heatmap-src-line-number {
+  background-color: #268bd2;
+  border-right-color: #1f74b0;
+  color: #fffdf6;
+  font-weight: 700;
+}
+
+.heatmap-src-line-jump {
+  animation: heatmap-jump-flash 1.4s ease-out;
+}
+
+@keyframes heatmap-jump-flash {
+  0% {
+    box-shadow: inset 4px 0 0 #cb4b16, inset 0 0 0 2px #cb4b16,
+      0 0 10px rgba(203, 75, 22, 0.45);
+    filter: brightness(1.08);
+  }
+  40% {
+    box-shadow: inset 4px 0 0 #268bd2, inset 0 0 0 2px #268bd2,
+      0 0 8px rgba(38, 139, 210, 0.35);
+    filter: brightness(1.04);
+  }
+  100% {
+    box-shadow: inset 4px 0 0 #268bd2, inset 0 0 0 2px #268bd2;
+    filter: none;
+  }
+}
+
+.heatmap-hotspots-header {
+  margin-top: 12px;
+}
+
+.heatmap-hotspot-link {
+  color: inherit;
+  display: block;
+  text-decoration: none;
+}
+
+.heatmap-hotspot-link:hover {
+  text-decoration: none;
+}
+
+.heatmap-hotspot-item {
+  border-bottom: 1px solid #ebe4d4;
+  border-left: 3px solid transparent;
+  color: #2c3539;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 11px;
+  padding: 3px 6px;
+}
+
+.heatmap-hotspot-item:hover {
+  background: #eee8d5;
+}
+
+.heatmap-hotspot-active,
+.heatmap-hotspot-active:hover {
+  background: #e4eff1;
+  border-left-color: #268bd2 !important;
+}
+
+.heatmap-hotspot-meta {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.heatmap-hotspot-loc {
+  color: #268bd2;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heatmap-hotspot-time {
+  color: #657b83;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.heatmap-hotspot-code {
+  color: #586e75;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .heatmap-skip-line {

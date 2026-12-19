@@ -1,4 +1,5 @@
 """Unit tests for flame graph module."""
+import os
 import unittest
 from unittest import mock
 
@@ -73,3 +74,24 @@ class StatProfilerUnittest(unittest.TestCase):
         prof.base_frame = frame
         prof.sample(0, frame)
         self.assertEqual(len(prof._stats), 0)
+
+    def testCategoryPercentages(self):
+        self._profiler._stats = {}
+        self.assertDictEqual(self._profiler.category_percentages, {})
+
+        stdlib_file = os.path.join(base_profiler._STDLIB_PATHS[0], 'mod.py')
+        self._profiler._stats = {
+            (('work', 'app.py', 10), ('<module>', 'app.py', 1)): 3,
+            (('fit', '/env/site-packages/pkg.py', 20),
+             ('work', 'app.py', 10)): 4,
+            (('loads', stdlib_file, 30),
+             ('fit', '/env/site-packages/pkg.py', 20)): 2,
+            (('len', '~', 0), ('work', 'app.py', 10)): 1,
+        }
+        self.assertDictEqual(
+            self._profiler.category_percentages,
+            {
+                'user': 30.0, 'third_party': 40.0,
+                'stdlib': 20.0, 'builtin': 10.0,
+            },
+        )

@@ -138,7 +138,7 @@ class Profiler {
             '<p><b>Total calls:</b> ' +
             d3.format(',')(this.data_.totalCalls) + '</p>' +
             '<p><b>Timestamp:</b> ' + launchTime + '</p>' +
-            color.getColorLegendHtml());
+            color.getColorLegendHtml(this.data_.categoryPercentages));
 
     let filterLabel = legendWrap.append('label')
       .attr('class', 'profiler-filter');

@@ -33,6 +33,7 @@ class _FlameGraphStatsBase(TypedDict):
     sampleInterval: float
     runTime: float
     callStats: FlameGraphNode | dict[str, Any]
+    categoryPercentages: dict[str, float]
     totalSamples: int
     timestamp: int
 
@@ -97,6 +98,7 @@ ProfilerCallRecord = tuple[
 class _ProfilerStatsBase(TypedDict):
     objectName: str
     callStats: list[ProfilerCallRecord]
+    categoryPercentages: dict[str, float]
     totalTime: float
     primitiveCalls: int
     totalCalls: int

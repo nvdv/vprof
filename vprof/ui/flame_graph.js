@@ -258,7 +258,7 @@ class FlameGraph {
             '<p><b>Sample interval:</b> ' + this.data_.sampleInterval +
             ' s</p>' +
             '<p><b>Timestamp:</b> ' + launchTime + '</p>' +
-            color.getColorLegendHtml())
+            color.getColorLegendHtml(this.data_.categoryPercentages))
       .style('right', '12px')
       .style('top', '38px');
   }

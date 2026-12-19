@@ -9,6 +9,8 @@ const hljs = require('highlight.js/lib/core');
 const python = require('highlight.js/lib/languages/python');
 hljs.registerLanguage('python', python);
 
+const HOTSPOT_LIMIT = 15;
+
 /**
  * Represents code heatmap.
  * @constructor
@@ -28,7 +30,8 @@ class CodeHeatmap {
     this.MAX_RUN_COLOR = '#8da32a';
     this.HELP_MESSAGE = (
       '<p>&#8226; Hover over line to see execution time and ' +
-      'line execution count.</p>');
+      'line execution count.</p>' +
+      '<p>&#8226; Click a hotspot on the left to jump to that line.</p>');
 
     this.data_ = data;
     this.parent_ = parent;
@@ -82,6 +85,8 @@ class CodeHeatmap {
       .on('mouseout', () => this.hideModuleTooltip_(moduleTooltip))
       .append('text')
       .html((d) => d.name);
+
+    this.renderHotspots_(moduleList);
 
     let codeContainer = pageContainer.append('div')
       .attr('class', 'heatmap-code-container');
@@ -185,7 +190,9 @@ class CodeHeatmap {
     let lineRuncount = sources[fileIndex].countMap[lineIndex];
     let percentage = totalTime ?
       Math.round(10000 * lineRuntime / totalTime) / 100 : 0;
-    d3.select(element).attr('class', 'heatmap-src-line-highlight');
+    d3.select(element)
+      .classed('heatmap-src-line-normal', false)
+      .classed('heatmap-src-line-highlight', true);
     tooltip.attr('class', 'content-tooltip content-tooltip-visible')
       .html('<p><b>Time spent: </b>' +
             Number(lineRuntime).toFixed(4) + ' s</p>' +
@@ -202,7 +209,9 @@ class CodeHeatmap {
    * @param {Object} tooltip - Element representing tooltip.
    */
   hideCodeTooltip_(element, tooltip) {
-    d3.select(element).attr('class', 'heatmap-src-line-normal');
+    d3.select(element)
+      .classed('heatmap-src-line-highlight', false)
+      .classed('heatmap-src-line-normal', true);
     tooltip.attr('class', 'content-tooltip content-tooltip-invisible');
   }
 
@@ -238,6 +247,156 @@ class CodeHeatmap {
   }
 
   /**
+   * Formats a line runtime into compact display time and percentage strings.
+   * @static
+   * @param {number} seconds - Line runtime in seconds.
+   * @param {number} totalTime - Total profiled runtime in seconds.
+   * @returns {{time: string, pct: string}}
+   */
+  static formatTiming_(seconds, totalTime) {
+    let time;
+    if (seconds >= 1) {
+      time = seconds.toFixed(2) + 's';
+    } else if (seconds >= 0.01) {
+      time = Math.round(seconds * 1000) + 'ms';
+    } else if (seconds >= 0.0001) {
+      time = (seconds * 1000).toFixed(1) + 'ms';
+    } else {
+      time = Math.round(seconds * 1e6) + '\u00b5s';
+    }
+    let pctVal = totalTime > 0 ? Math.round(100 * seconds / totalTime) : 0;
+    let pct = pctVal >= 1 ? pctVal + '%' : '';
+    return {time: time, pct: pct};
+  }
+
+  /**
+   * Returns top slowest lines across all inspected modules.
+   * @static
+   * @param {HeatmapEntry[]} heatmaps - Per-module heatmap entries.
+   * @param {number} totalTime - Total profiled runtime in seconds.
+   * @param {number} [limit=HOTSPOT_LIMIT] - Max number of hotspots.
+   * @returns {Array<{
+   *   fileIndex: number,
+   *   moduleName: string,
+   *   lineNumber: number,
+   *   runtime: number,
+   *   time: string,
+   *   pct: string,
+   *   code: string,
+   * }>}
+   */
+  static getTopHotspots_(heatmaps, totalTime, limit = HOTSPOT_LIMIT) {
+    let entries = [];
+    for (let i = 0; i < heatmaps.length; i++) {
+      let hm = heatmaps[i];
+      /** @type {Record<number, string>} */
+      let codeByLine = {};
+      for (let j = 0; j < hm.srcCode.length; j++) {
+        let src = hm.srcCode[j];
+        if (src[0] === 'line') {
+          codeByLine[src[1]] = src[2].trim();
+        }
+      }
+      let lines = Object.keys(hm.heatmap);
+      for (let j = 0; j < lines.length; j++) {
+        let lineNum = Number(lines[j]);
+        let runtime = hm.heatmap[lines[j]];
+        if (runtime > 0) {
+          let fmt = CodeHeatmap.formatTiming_(runtime, totalTime);
+          entries.push({
+            fileIndex: i,
+            moduleName: hm.name,
+            lineNumber: lineNum,
+            runtime: runtime,
+            time: fmt.time,
+            pct: fmt.pct,
+            code: codeByLine[lineNum] || '',
+          });
+        }
+      }
+    }
+    entries.sort((a, b) => (
+      (b.runtime - a.runtime) ||
+      (a.fileIndex - b.fileIndex) ||
+      (a.lineNumber - b.lineNumber)));
+    return entries.slice(0, limit);
+  }
+
+  /**
+   * Renders clickable top slowest lines in the left sidebar.
+   * @param {any} moduleList - D3 selection for the left sidebar.
+   */
+  renderHotspots_(moduleList) {
+    let hotspots = CodeHeatmap.getTopHotspots_(
+      this.data_.heatmaps, this.data_.runTime);
+    if (hotspots.length === 0) {
+      return;
+    }
+    let multiModule = this.data_.heatmaps.length > 1;
+    moduleList.append('div')
+      .attr('class', 'heatmap-module-header heatmap-hotspots-header')
+      .text('Top hotspots');
+
+    let items = moduleList.selectAll('.heatmap-hotspot-link')
+      .data(hotspots)
+      .enter()
+      .append('a')
+      .attr('class', 'heatmap-hotspot-link')
+      .attr('href', (d) => '#heatmap-line-' + d.fileIndex + '-' + d.lineNumber)
+      .on('click', (event, d) => {
+        if (typeof document === 'undefined' ||
+            typeof document.getElementById !== 'function') {
+          return;
+        }
+        let targetId = 'heatmap-line-' + d.fileIndex + '-' + d.lineNumber;
+        let el = document.getElementById(targetId);
+        if (!el) {
+          return;
+        }
+        if (event && typeof event.preventDefault === 'function') {
+          event.preventDefault();
+        }
+        if (typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({block: 'center', behavior: 'smooth'});
+        }
+        this.parent_.selectAll('.heatmap-src-line-selected')
+          .classed('heatmap-src-line-selected', false)
+          .classed('heatmap-src-line-jump', false);
+        moduleList.selectAll('.heatmap-hotspot-active')
+          .classed('heatmap-hotspot-active', false);
+        if (event && event.currentTarget) {
+          d3.select(event.currentTarget).select('.heatmap-hotspot-item')
+            .classed('heatmap-hotspot-active', true);
+        }
+        el.classList.remove('heatmap-src-line-jump');
+        void el.offsetWidth;
+        el.classList.add('heatmap-src-line-selected', 'heatmap-src-line-jump');
+      })
+      .append('div')
+      .attr('class', 'heatmap-hotspot-item')
+      .style('border-left-color', (d) => this.lineHeatmapScale_(d.runtime));
+
+    let meta = items.append('div')
+      .attr('class', 'heatmap-hotspot-meta');
+    meta.append('span')
+      .attr('class', 'heatmap-hotspot-loc')
+      .text((d) => {
+        if (multiModule) {
+          let base = d.moduleName.split(/[\\/]/).pop() || d.moduleName;
+          return base + ':' + d.lineNumber;
+        }
+        return 'Line ' + d.lineNumber;
+      });
+    meta.append('span')
+      .attr('class', 'heatmap-hotspot-time')
+      .text((d) => d.pct ? (d.time + ' ' + d.pct) : d.time);
+
+    items.append('div')
+      .attr('class', 'heatmap-hotspot-code')
+      .text((d) => d.code);
+  }
+
+  /**
    * Formats single line of source code.
    * @param {number} lineNumber - Line number in code browser.
    * @param {string} codeLine - Current line of source code.
@@ -251,15 +410,17 @@ class CodeHeatmap {
       codeLine, {language: 'python'}).value;
     let backgroundColor = lineRuntime ?
       this.lineHeatmapScale_(lineRuntime) : '';
+    let idAttr = fileIndex !== undefined ?
+      " id='heatmap-line-" + fileIndex + '-' + lineNumber + "'" : '';
     let dataAttrs = (fileIndex !== undefined && lineIndex !== undefined) ?
       " data-file-idx='" + fileIndex + "' data-line-idx='" + lineIndex + "'" :
       '';
     return (
-      "<div class='heatmap-src-line-normal'" + dataAttrs +
+      "<div class='heatmap-src-line-normal'" + idAttr + dataAttrs +
           " style='background-color: " + backgroundColor + "'>" +
-      "<div class='heatmap-src-line-number'>" + lineNumber + "</div>" +
-      "<div class='heatmap-src-line-code'>" + highlightedLine + "</div>" +
-      "</div>");
+      "<div class='heatmap-src-line-number'>" + lineNumber + '</div>' +
+      "<div class='heatmap-src-line-code'>" + highlightedLine + '</div>' +
+      '</div>');
   }
 
   /**

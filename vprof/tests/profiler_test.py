@@ -83,3 +83,24 @@ class ProfilerUnittest(unittest.TestCase):
         self.assertEqual(exec_rec[4], 0.5)
         self.assertEqual(exec_rec[5], 2)
         self.assertEqual(exec_rec[6], 2)
+
+    def testComputeCategoryPercentages(self):
+        self.assertDictEqual(
+            self._profiler._compute_category_percentages([]), {})
+        records = [
+            ('app.py', 1, 'main', 0.5, 50.0, 1, 1, 0.3, 'app.py', 1, False,
+             stats_types.CodeOrigin.USER),
+            ('pkg.py', 2, 'fit', 0.4, 40.0, 1, 1, 0.4, 'pkg.py', 2, False,
+             stats_types.CodeOrigin.THIRD_PARTY),
+            ('json.py', 3, 'loads', 0.2, 20.0, 1, 1, 0.2, 'json.py', 3, True,
+             stats_types.CodeOrigin.STDLIB),
+            ('~', 0, 'len', 0.1, 10.0, 1, 1, 0.1, '~', 4, True,
+             stats_types.CodeOrigin.BUILTIN),
+        ]
+        self.assertDictEqual(
+            self._profiler._compute_category_percentages(records),
+            {
+                'user': 30.0, 'third_party': 40.0,
+                'stdlib': 20.0, 'builtin': 10.0,
+            },
+        )

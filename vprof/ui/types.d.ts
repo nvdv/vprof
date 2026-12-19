@@ -60,6 +60,7 @@ interface FlameGraphStats {
   sampleInterval: number;
   runTime: number;
   callStats: FlameGraphNode | Record<string, never>;
+  categoryPercentages: Record<string, number>;
   totalSamples: number;
   timestamp: number;
 }
@@ -101,6 +102,7 @@ interface ProfilerStats {
   primitiveCalls: number;
   totalCalls: number;
   callStats: ProfilerRecord[];
+  categoryPercentages: Record<string, number>;
   timestamp: number;
 }
 
