@@ -76,21 +76,19 @@ class _StatProfiler:
         """
         curr_level = call_tree
         for func in stack:
-            next_level_index = {
-                node['stack']: node for node in curr_level['children']}
-            if func not in next_level_index:
-                new_node: dict[str, Any] = {
-                    'stack': func, 'children': [], 'sampleCount': 0}
-                curr_level['children'].append(new_node)
-                curr_level = new_node
-            else:
-                curr_level = next_level_index[func]
+            children = curr_level['children']
+            node: dict[str, Any] | None = children.get(func)
+            if node is None:
+                node = {'stack': func, 'children': {}, 'sampleCount': 0}
+                children[func] = node
+            curr_level = node
         curr_level['sampleCount'] = sample_count
 
     def _fill_sample_count(self, node: dict[str, Any]) -> int:
         """Counts and fills sample counts inside call tree."""
         node['sampleCount'] += sum(
-            self._fill_sample_count(child) for child in node['children'])
+            self._fill_sample_count(child)
+            for child in node['children'].values())
         return node['sampleCount']
 
     @staticmethod
@@ -112,7 +110,7 @@ class _StatProfiler:
         return {
             'stack': node['stack'],
             'children': [self._format_tree(child, total_samples)
-                         for child in node['children']],
+                         for child in node['children'].values()],
             'sampleCount': node['sampleCount'],
             'samplePercentage': sample_percent,
             'colorHash': color_hash,
@@ -123,14 +121,15 @@ class _StatProfiler:
     def call_tree(self) -> dict[str, Any]:
         """Returns call tree."""
         call_tree: dict[str, Any] = {
-            'stack': 'base', 'sampleCount': 0, 'children': []}
+            'stack': 'base', 'sampleCount': 0, 'children': {}}
         for stack, sample_count in self._stats.items():
             self._insert_stack(reversed(stack), sample_count, call_tree)
         self._fill_sample_count(call_tree)
         if not call_tree['children']:
             return {}
         root_node = max(
-            call_tree['children'], key=lambda node: node['sampleCount'])
+            call_tree['children'].values(),
+            key=lambda node: node['sampleCount'])
         return self._format_tree(root_node, call_tree['sampleCount'])
 
     @property
