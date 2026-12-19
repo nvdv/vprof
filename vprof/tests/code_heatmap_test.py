@@ -13,10 +13,14 @@ class CheckStandardDirUnittest(unittest.TestCase):
 
     def setUp(self):
         self.original_paths = base_profiler._STDLIB_PATHS
-        base_profiler._STDLIB_PATHS = ['/usr/local/python/lib']
+        base_profiler._STDLIB_PATHS = (
+            os.path.normcase('/usr/local/python/lib') + os.sep,
+        )
+        base_profiler.classify_code_origin.cache_clear()
 
     def tearDown(self):
         base_profiler._STDLIB_PATHS = self.original_paths
+        base_profiler.classify_code_origin.cache_clear()
 
     def testCheckStandardDir(self):
         self.assertTrue(
@@ -31,12 +35,15 @@ class CheckStandardDirUnittest(unittest.TestCase):
                 '/Users/foobar/test/lib/python3.6/site-packages'))
 
         self.assertFalse(
+            code_heatmap.check_standard_dir('/usr/local/python/lib_extra/foo'))
+        self.assertFalse(
             code_heatmap.check_standard_dir('/usr/local/bin'))
         self.assertFalse(
             code_heatmap.check_standard_dir('/usr/local'))
 
     def testCheckStandardDirIncludesRealStdlib(self):
         base_profiler._STDLIB_PATHS = self.original_paths
+        base_profiler.classify_code_origin.cache_clear()
         self.assertTrue(code_heatmap.check_standard_dir(os.__file__))
         self.assertFalse(
             code_heatmap.check_standard_dir(os.path.abspath(__file__))

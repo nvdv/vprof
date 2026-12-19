@@ -1,7 +1,7 @@
 """Base class of a profiler wrapper."""
 import asyncio
 import contextlib
-import fnmatch
+import functools
 import inspect
 import multiprocessing
 import os
@@ -21,8 +21,8 @@ from vprof import stats_types
 CodeOrigin = stats_types.CodeOrigin
 
 
-def _collect_stdlib_paths() -> list[str]:
-    """Collects absolute and symlink-resolved standard library paths."""
+def _collect_stdlib_paths() -> tuple[str, ...]:
+    """Collects normalized standard library directory prefixes."""
     raw_prefixes = (
         sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix
     )
@@ -46,15 +46,17 @@ def _collect_stdlib_paths() -> list[str]:
     result: list[str] = []
     for path in candidates:
         for resolved in (os.path.abspath(path), os.path.realpath(path)):
-            if resolved not in seen:
-                seen.add(resolved)
-                result.append(resolved)
-    return result
+            prefix = os.path.normcase(resolved).rstrip(os.sep) + os.sep
+            if prefix not in seen:
+                seen.add(prefix)
+                result.append(prefix)
+    return tuple(result)
 
 
 _STDLIB_PATHS = _collect_stdlib_paths()
 
 
+@functools.cache
 def classify_code_origin(filename: str) -> CodeOrigin:
     """Classifies a file path as user, third_party, stdlib, or builtin."""
     if not filename or filename == '~' or (
@@ -62,13 +64,10 @@ def classify_code_origin(filename: str) -> CodeOrigin:
         return CodeOrigin.BUILTIN
     if 'site-packages' in filename or 'dist-packages' in filename:
         return CodeOrigin.THIRD_PARTY
-    norm_path = os.path.normcase(filename)
-    real_path = os.path.normcase(os.path.realpath(filename))
-    for stdlib_path in _STDLIB_PATHS:
-        pattern = os.path.normcase(stdlib_path) + '*'
-        if (fnmatch.fnmatchcase(norm_path, pattern) or
-                fnmatch.fnmatchcase(real_path, pattern)):
-            return CodeOrigin.STDLIB
+    if os.path.normcase(filename).startswith(_STDLIB_PATHS):
+        return CodeOrigin.STDLIB
+    if os.path.normcase(os.path.realpath(filename)).startswith(_STDLIB_PATHS):
+        return CodeOrigin.STDLIB
     return CodeOrigin.USER
 
 
