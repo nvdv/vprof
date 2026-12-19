@@ -6,6 +6,8 @@ import operator
 import pstats
 import runpy
 import time
+from collections import defaultdict
+from collections.abc import Sequence
 from typing import Any
 
 from vprof import base_profiler
@@ -59,6 +61,16 @@ class Profiler(base_profiler.BaseProfiler):
                  category))
         return sorted(records, key=operator.itemgetter(4), reverse=True)
 
+    @staticmethod
+    def _compute_category_percentages(
+            records: Sequence[stats_types.ProfilerCallRecord]
+    ) -> dict[str, float]:
+        """Computes exclusive time percentage per code-origin category."""
+        totals: dict[stats_types.CodeOrigin, float] = defaultdict(float)
+        for rec in records:
+            totals[rec[11]] += rec[7]
+        return base_profiler.compute_category_percentages(totals)
+
     def _profile_package(self) -> stats_types.ProfilerStats:
         """Runs cProfile on a package."""
         prof = cProfile.Profile()
@@ -69,9 +81,12 @@ class Profiler(base_profiler.BaseProfiler):
             pass
         prof.disable()
         prof_stats: Any = pstats.Stats(prof)
+        call_stats = self._transform_stats(prof_stats)
         return {
             'objectName': self._object_name,
-            'callStats': self._transform_stats(prof_stats),
+            'callStats': call_stats,
+            'categoryPercentages': self._compute_category_percentages(
+                call_stats),
             'totalTime': prof_stats.total_tt,
             'primitiveCalls': prof_stats.prim_calls,
             'totalCalls': prof_stats.total_calls,
@@ -93,9 +108,12 @@ class Profiler(base_profiler.BaseProfiler):
         except SystemExit:
             pass
         prof_stats: Any = pstats.Stats(prof)
+        call_stats = self._transform_stats(prof_stats)
         return {
             'objectName': self._object_name,
-            'callStats': self._transform_stats(prof_stats),
+            'callStats': call_stats,
+            'categoryPercentages': self._compute_category_percentages(
+                call_stats),
             'totalTime': prof_stats.total_tt,
             'primitiveCalls': prof_stats.prim_calls,
             'totalCalls': prof_stats.total_calls,
@@ -115,9 +133,12 @@ class Profiler(base_profiler.BaseProfiler):
             result = asyncio.run(result)
         prof.disable()
         prof_stats: Any = pstats.Stats(prof)
+        call_stats = self._transform_stats(prof_stats)
         return {
             'objectName': self._object_name,
-            'callStats': self._transform_stats(prof_stats),
+            'callStats': call_stats,
+            'categoryPercentages': self._compute_category_percentages(
+                call_stats),
             'totalTime': prof_stats.total_tt,
             'primitiveCalls': prof_stats.prim_calls,
             'totalCalls': prof_stats.total_calls,

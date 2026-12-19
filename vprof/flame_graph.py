@@ -133,6 +133,15 @@ class _StatProfiler:
             call_tree['children'], key=lambda node: node['sampleCount'])
         return self._format_tree(root_node, call_tree['sampleCount'])
 
+    @property
+    def category_percentages(self) -> dict[str, float]:
+        """Returns percentage of samples spent in each code-origin category."""
+        totals: dict[stats_types.CodeOrigin, float] = defaultdict(float)
+        for stack, sample_count in self._stats.items():
+            category = base_profiler.classify_code_origin(stack[0][1])
+            totals[category] += sample_count
+        return base_profiler.compute_category_percentages(totals)
+
 
 class FlameGraphProfiler(base_profiler.BaseProfiler):
     """Statistical profiler wrapper.
@@ -154,6 +163,7 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
             'sampleInterval': _SAMPLE_INTERVAL,
             'runTime': prof.run_time,
             'callStats': call_tree,
+            'categoryPercentages': prof.category_percentages,
             'totalSamples': call_tree.get('sampleCount', 0),
             'timestamp': int(time.time())
         }
@@ -181,6 +191,7 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
             'sampleInterval': _SAMPLE_INTERVAL,
             'runTime': prof.run_time,
             'callStats': call_tree,
+            'categoryPercentages': prof.category_percentages,
             'totalSamples': call_tree.get('sampleCount', 0),
             'timestamp': int(time.time())
         }
@@ -202,6 +213,7 @@ class FlameGraphProfiler(base_profiler.BaseProfiler):
             'sampleInterval': _SAMPLE_INTERVAL,
             'runTime': prof.run_time,
             'callStats': call_tree,
+            'categoryPercentages': prof.category_percentages,
             'totalSamples': call_tree.get('sampleCount', 0),
             'result': result,
             'timestamp': int(time.time())

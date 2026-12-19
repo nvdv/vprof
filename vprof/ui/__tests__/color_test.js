@@ -13,4 +13,20 @@ describe('Color module test suite', () => {
     assert.strictEqual(colorModule.getTextColor('user'), '#2c3539');
     assert.strictEqual(colorModule.getTextColor('builtin'), '#fffdf6');
   });
+
+  it('Formats category percentages in legend HTML', () => {
+    let plainHtml = colorModule.getColorLegendHtml({});
+    assert.ok(plainHtml.includes('></span>User code</span>'));
+
+    let withPctHtml = colorModule.getColorLegendHtml({
+      user: 31.6,
+      third_party: 0.2,
+      stdlib: 0,
+      builtin: 68.2,
+    });
+    assert.ok(withPctHtml.includes('User code 32%'));
+    assert.ok(withPctHtml.includes('Third-party <1%'));
+    assert.ok(withPctHtml.includes('Stdlib 0%'));
+    assert.ok(withPctHtml.includes('Builtins 68%'));
+  });
 });

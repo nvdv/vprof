@@ -13,6 +13,9 @@ function buildFullPayload() {
       runTime: 0.25,
       totalSamples: 25,
       timestamp: 1700000000,
+      categoryPercentages: {
+        user: 100.0, third_party: 0.0, stdlib: 0.0, builtin: 0.0,
+      },
       callStats: {
         stack: ['<module>', 'example.py', 1],
         sampleCount: 25,
@@ -61,6 +64,9 @@ function buildFullPayload() {
       primitiveCalls: 11,
       totalCalls: 11,
       timestamp: 1700000000,
+      categoryPercentages: {
+        user: 100.0, third_party: 0.0, stdlib: 0.0, builtin: 0.0,
+      },
       callStats: [
         ['example.py', 1, '<module>', 0.25, 100.0, 1, 1, 0.25, 0.25, 111111],
         ['example.py', 10, 'work', 0.2, 80.0, 10, 10, 0.02, 0.02, 222222],
@@ -123,6 +129,7 @@ describe('UI DOM E2E smoke test', () => {
         throw new Error('Expected flame graph stats in test payload');
       }
       payload.c.callStats = {};
+      payload.c.categoryPercentages = {};
       payload.c.totalSamples = 0;
 
       mainModule.renderPage({c: payload.c});

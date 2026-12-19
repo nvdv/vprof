@@ -175,9 +175,12 @@ svg {
 
 .color-legend {
   border-top: 1px solid #d8d0be;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+  display: grid;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  gap: 3px 12px;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: start;
   margin-top: 5px;
   padding-top: 5px;
 }
@@ -193,8 +196,15 @@ svg {
   border: 1px solid rgba(44, 53, 57, 0.2);
   border-radius: 2px;
   display: inline-block;
-  height: 9px;
-  width: 9px;
+  flex-shrink: 0;
+  height: 8px;
+  width: 8px;
+}
+
+@media (max-width: 960px) {
+  .profiler-legend .color-legend {
+    grid-template-columns: max-content;
+  }
 }
 
 .content-tooltip {

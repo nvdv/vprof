@@ -72,6 +72,19 @@ def classify_code_origin(filename: str) -> CodeOrigin:
     return CodeOrigin.USER
 
 
+def compute_category_percentages(
+        category_totals: Mapping[CodeOrigin, float]
+) -> dict[str, float]:
+    """Converts per-category totals into percentage shares summing to 100%."""
+    total = sum(category_totals.values())
+    if total == 0:
+        return {}
+    return {
+        str(cat): round(100.0 * category_totals.get(cat, 0.0) / total, 4)
+        for cat in CodeOrigin
+    }
+
+
 def get_pkg_module_names(package_path: str) -> set[str]:
     """Returns module filenames from package.
 

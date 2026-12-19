@@ -14,6 +14,21 @@ const CODE_CATEGORIES = [
 const BY_ID = Object.fromEntries(CODE_CATEGORIES.map((c) => [c.id, c]));
 
 /**
+ * Formats a category percentage share for display in the legend.
+ * @param {number} pct - Raw percentage (0-100).
+ * @returns {string}
+ */
+function formatCategoryPercent_(pct) {
+  if (pct <= 0) {
+    return '0%';
+  }
+  if (pct < 0.5) {
+    return '<1%';
+  }
+  return Math.round(pct) + '%';
+}
+
+/**
  * Returns fill color for a code-origin category.
  * @param {string | undefined} category - Code origin id.
  * @returns {string}
@@ -33,14 +48,22 @@ function getTextColor(category) {
 
 /**
  * Returns HTML for the shared code-origin color legend.
+ * @param {Record<string, number>} [percentages={}] - Optional
+ *     per-category percentage shares.
  * @returns {string}
  */
-function getColorLegendHtml() {
-  let items = CODE_CATEGORIES.map((c) => (
-    '<span class="color-legend-item">' +
-    '<span class="color-legend-swatch" style="background:' +
-    c.color + '"></span>' + c.label + '</span>'
-  )).join('');
+function getColorLegendHtml(percentages = {}) {
+  let hasPercentages = Object.keys(percentages).length > 0;
+  let items = CODE_CATEGORIES.map((c) => {
+    let label = c.label;
+    if (hasPercentages) {
+      label += ' ' + formatCategoryPercent_(percentages[c.id] || 0);
+    }
+    return (
+      '<span class="color-legend-item">' +
+      '<span class="color-legend-swatch" style="background:' +
+      c.color + '"></span>' + label + '</span>');
+  }).join('');
   return '<div class="color-legend">' + items + '</div>';
 }
 
