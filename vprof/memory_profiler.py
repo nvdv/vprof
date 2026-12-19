@@ -1,6 +1,5 @@
 """Memory profiler module."""
 import gc
-import inspect
 import operator
 import os
 import runpy
@@ -50,7 +49,7 @@ def _process_in_memory_objects(objects: Iterable[Any]) -> list[Any]:
     Processing is done in separate function to avoid generating overhead.
     """
     return _remove_duplicates(obj for obj in objects
-                              if not inspect.isframe(obj))
+                              if type(obj) is not FrameType)
 
 
 def _get_object_count_by_type(objects: Iterable[Any]) -> Counter[type]:
