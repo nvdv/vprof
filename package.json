@@ -4,12 +4,12 @@
   "main": "vprof/ui/main.js",
   "dependencies": {
     "d3": "^7.9.2",
-    "highlight.js": "^11.11.1"
+    "highlight.js": "^11.13.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "eslint": "^10.0.0",
-    "typescript": "^7.0.2"
+    "eslint": "^10.17.0",
+    "typescript": "^7.1.2"
   },
   "scripts": {
     "lint": "eslint vprof/ui",
