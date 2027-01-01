@@ -23,7 +23,7 @@ jobs:
         run: |
           uv run python -c "import glob, zipfile; wheels = glob.glob('dist/*.whl'); assert wheels, 'No wheel built'; names = zipfile.ZipFile(wheels[0]).namelist(); assert 'vprof/ui/vprof_min.js' in names, f'Missing vprof_min.js in {wheels[0]}'"
       - name: Upload distribution artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -39,7 +39,7 @@ jobs:
       id-token: write
     steps:
       - name: Download distribution artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
